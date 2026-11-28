@@ -4,7 +4,8 @@ import { MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "@/components/ui/Dropdown";
 import { groupByDate } from "@/lib/dates";
-import { DUMMY_NOW, findModel, type Chat } from "@/lib/dummy";
+import { findModel } from "@/config/models";
+import { DUMMY_NOW, type Chat } from "@/lib/dummy";
 import { useUI } from "@/stores/ui";
 
 export function ChatList({ query }: { query: string }) {

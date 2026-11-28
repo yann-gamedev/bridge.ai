@@ -5,10 +5,12 @@ import { Composer } from "@/components/composer/Composer";
 import { ChatHeader } from "@/components/header/ChatHeader";
 import { Inspector } from "@/components/inspector/Inspector";
 import { Sidebar } from "@/components/sidebar/Sidebar";
+import { ChatProvider } from "@/components/thread/ChatProvider";
 import { MessageList } from "@/components/thread/MessageList";
 import { Drawer } from "@/components/ui/Drawer";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { isWide, useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
+import type { ProviderKeyInfo } from "@/lib/chat";
 import { useUI } from "@/stores/ui";
 
 const LG = "(min-width: 1024px)";
@@ -18,7 +20,7 @@ const LG = "(min-width: 1024px)";
  * ≥ 1280 sidebar · thread · inspector; 1024–1279 inspector jadi drawer kanan;
  * < 1024 sidebar juga jadi drawer kiri.
  */
-export function AppShell() {
+export function AppShell({ keys }: { keys: ProviderKeyInfo[] }) {
   const wide = useMediaQuery(WIDE);
   const lg = useMediaQuery(LG);
   const inspectorOpen = useUI((s) => s.inspectorOpen);
@@ -28,8 +30,14 @@ export function AppShell() {
 
   useShortcuts();
 
+  // Status key dihitung server (app/page.tsx); hanya status + last4 yang sampai ke klien.
+  useEffect(() => {
+    useUI.getState().setKeys(keys);
+  }, [keys]);
+
   return (
     <TooltipProvider>
+      <ChatProvider>
       <div className="flex h-dvh overflow-hidden">
         <div className="hidden shrink-0 border-r border-separator lg:flex">
           <Sidebar searchId="chat-search" />
@@ -67,6 +75,7 @@ export function AppShell() {
           <Inspector onClose={() => setInspectorDrawerOpen(false)} />
         </Drawer>
       </div>
+      </ChatProvider>
     </TooltipProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { chats, messagesByChat, type Chat, type Message } from "@/lib/dummy";
+import type { BridgeUIMessage, ProviderKeyInfo } from "@/lib/chat";
+import { chats, messagesByChat, type Chat } from "@/lib/dummy";
 
 type UIState = {
   /** Inspector sebagai kolom ketiga (≥ 1280 px). */
@@ -17,7 +18,10 @@ type UIState = {
   /** Isi composer (chip contoh bisa mengisinya). */
   draft: string;
   chats: Chat[];
-  messages: Record<string, Message[]>;
+  /** Pesan per chat (dummy M1 + hasil chat live; disimpan ke SQLite mulai M3). */
+  messages: Record<string, BridgeUIMessage[]>;
+  /** Status key per provider dari server (tanpa key asli). */
+  keys: Record<string, ProviderKeyInfo>;
 
   /** `wide` = viewport ≥ 1280 px: toggle kolom; selain itu toggle drawer. */
   toggleInspector: (wide: boolean) => void;
@@ -34,7 +38,11 @@ type UIState = {
   togglePin: (id: string) => void;
   deleteChat: (id: string) => void;
   newChat: () => void;
-  addUserMessage: (content: string) => void;
+  setChatMessages: (chatId: string, messages: BridgeUIMessage[]) => void;
+  /** Tandai chat aktif baru diperbarui (urutan sidebar). */
+  touchChat: () => void;
+  setKeys: (keys: ProviderKeyInfo[]) => void;
+  markKeyRejected: (providerId: string) => void;
 };
 
 let seq = 0;
@@ -52,6 +60,7 @@ export const useUI = create<UIState>()((set, get) => ({
   draft: "",
   chats,
   messages: messagesByChat,
+  keys: {},
 
   toggleInspector: (wide) =>
     set((s) =>
@@ -103,11 +112,19 @@ export const useUI = create<UIState>()((set, get) => ({
       };
       return { chats: [chat, ...s.chats], activeChatId: chat.id, sidebarDrawerOpen: false };
     }),
-  addUserMessage: (content) =>
+  setChatMessages: (chatId, messages) =>
+    set((s) => ({ messages: { ...s.messages, [chatId]: messages } })),
+  touchChat: () =>
+    set((s) => ({
+      chats: s.chats.map((c) =>
+        c.id === s.activeChatId ? { ...c, updatedAt: new Date().toISOString() } : c,
+      ),
+    })),
+  setKeys: (keys) => set({ keys: Object.fromEntries(keys.map((k) => [k.providerId, k])) }),
+  markKeyRejected: (providerId) =>
     set((s) => {
-      const list = s.messages[s.activeChatId] ?? [];
-      const msg: Message = { id: `u-${++seq}`, role: "user", content };
-      return { messages: { ...s.messages, [s.activeChatId]: [...list, msg] } };
+      const k = s.keys[providerId];
+      return k ? { keys: { ...s.keys, [providerId]: { ...k, status: "rejected" } } } : {};
     }),
 }));
 

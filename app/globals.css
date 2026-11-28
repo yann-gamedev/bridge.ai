@@ -34,6 +34,25 @@
   --warning: #b25000;
   --overlay: rgba(0, 0, 0, 0.2);
 
+  /*
+   * Syntax highlight (Shiki, tema "bridge" via createCssVariablesTheme).
+   * Tema terang yang kalem: hanya memetakan token warna di atas, tanpa nilai baru.
+   */
+  --shiki-foreground: var(--text);
+  --shiki-background: var(--bg-sidebar);
+  --shiki-token-keyword: var(--accent);
+  --shiki-token-string: var(--success-text);
+  --shiki-token-string-expression: var(--success-text);
+  --shiki-token-constant: var(--warning);
+  --shiki-token-function: var(--link);
+  --shiki-token-parameter: var(--text-segment-off);
+  --shiki-token-comment: var(--text-secondary);
+  --shiki-token-punctuation: var(--text-secondary);
+  --shiki-token-link: var(--link);
+  --shiki-token-inserted: var(--success-text);
+  --shiki-token-deleted: var(--danger);
+  --shiki-token-changed: var(--warning);
+
   --letter-spacing: -0.01em;
 
   /* Spasi: 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32 px */

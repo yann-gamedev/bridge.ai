@@ -4,9 +4,10 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Slider } from "@/components/ui/Slider";
-import { findModel, type AssistantMessage } from "@/lib/dummy";
+import { useBridgeChat } from "@/components/thread/ChatProvider";
+import { findModel } from "@/config/models";
 import { formatCompact } from "@/lib/format";
-import { billedTokens } from "@/lib/usage";
+import { sumUsage } from "@/lib/usage";
 import { useUI } from "@/stores/ui";
 
 function Section({ title, id, children }: { title: string; id: string; children: ReactNode }) {
@@ -20,8 +21,8 @@ function Section({ title, id, children }: { title: string; id: string; children:
   );
 }
 
-const keyStatusLabel = { missing: "Tidak ada", valid: "Valid", rejected: "Ditolak" } as const;
-const keyDot = { missing: "bg-border-input", valid: "bg-success", rejected: "bg-danger" } as const;
+const keyStatusLabel = { missing: "Tidak ada", configured: "Tersimpan", rejected: "Ditolak" } as const;
+const keyDot = { missing: "bg-border-input", configured: "bg-success", rejected: "bg-danger" } as const;
 
 export function Inspector({ onClose }: { onClose: () => void }) {
   const providerId = useUI((s) => s.providerId);
@@ -29,17 +30,16 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const temperature = useUI((s) => s.temperature);
   const maxTokens = useUI((s) => s.maxTokens);
   const systemPrompt = useUI((s) => s.systemPrompt);
-  const messages = useUI((s) => s.messages[s.activeChatId]);
+  const { messages } = useBridgeChat();
   const { setTemperature, setMaxTokens, setSystemPrompt } = useUI.getState();
   const { provider, model } = findModel(providerId, modelId);
+  const key = useUI((s) => s.keys[providerId]);
 
-  const replies = (messages ?? []).filter((m): m is AssistantMessage => m.role === "assistant");
-  const input = replies.reduce((n, m) => n + m.inputTokens, 0);
-  const output = replies.reduce((n, m) => n + m.outputTokens, 0);
-  const billed = billedTokens(input, output, model?.multiplier ?? 1);
+  // Kuota dihitung per pesan dengan multiplier model pesan itu.
+  const { input, output, billed } = sumUsage(messages);
   // Token konteks ≈ input balasan terakhir + output-nya.
-  const last = replies.at(-1);
-  const contextUsed = last ? last.inputTokens + last.outputTokens : 0;
+  const last = [...messages].reverse().find((m) => m.role === "assistant" && m.metadata?.inputTokens != null)?.metadata;
+  const contextUsed = last ? (last.inputTokens ?? 0) + (last.outputTokens ?? 0) : 0;
 
   return (
     <aside
@@ -66,10 +66,10 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             <Row label="API key">
               {provider && (
                 <span className="flex items-center gap-1.5">
-                  <span aria-hidden className={`size-2 rounded-round ${keyDot[provider.keyStatus]}`} />
-                  <span className="sr-only">{keyStatusLabel[provider.keyStatus]}, </span>
+                  <span aria-hidden className={`size-2 rounded-round ${keyDot[key?.status ?? "missing"]}`} />
+                  <span className="sr-only">{keyStatusLabel[key?.status ?? "missing"]}, </span>
                   <span className="font-mono text-meta">
-                    {provider.keyLast4 ? `••••${provider.keyLast4}` : keyStatusLabel[provider.keyStatus]}
+                    {key?.last4 ? `••••${key.last4}` : keyStatusLabel[key?.status ?? "missing"]}
                   </span>
                 </span>
               )}
@@ -118,7 +118,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             <Stat label="Output" value={formatCompact(output)} />
           </div>
           <p className="text-caption text-secondary">
-            Kuota terpakai {formatCompact(billed)} tok (×{(model?.multiplier ?? 1).toLocaleString("id-ID")})
+            Kuota terpakai {formatCompact(billed)} tok (model ini ×{(model?.multiplier ?? 1).toLocaleString("id-ID")})
           </p>
           {model?.contextWindow ? (
             <ContextBar used={contextUsed} total={model.contextWindow} />
