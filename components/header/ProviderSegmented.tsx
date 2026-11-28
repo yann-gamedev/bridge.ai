@@ -7,28 +7,17 @@ import {
   DropdownLabel,
   DropdownRadioGroup,
   DropdownRadioItem,
-  DropdownSeparator,
   DropdownTrigger,
 } from "@/components/ui/Dropdown";
-import { providers, type ModelConfig } from "@/config/models";
+import { ModelOption } from "./ModelMenu";
 import { useUI } from "@/stores/ui";
-
-function ModelOption({ model }: { model: ModelConfig }) {
-  return (
-    <>
-      <span className="truncate">{model.name}</span>
-      <span className="text-caption font-normal text-secondary">
-        ×{model.multiplier.toLocaleString("id-ID")} kuota
-      </span>
-    </>
-  );
-}
 
 /** Segmented control provider (≥ 640 px). Panah di segmen aktif membuka daftar model. */
 export function ProviderSegmented() {
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
   const selectModel = useUI((s) => s.selectModel);
+  const providers = useUI((s) => s.catalog).filter((p) => p.models.length > 0);
 
   return (
     <div
@@ -37,10 +26,13 @@ export function ProviderSegmented() {
       className="inline-flex items-center gap-0.5 rounded-search bg-fill-tertiary p-0.5"
       onKeyDown={(e) => {
         // Panah kiri/kanan berpindah provider (pola radiogroup).
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        if (e.target !== document.activeElement || (e.target as HTMLElement).role !== "radio" ||
+            !providers.length || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+        e.preventDefault();
         const i = providers.findIndex((p) => p.id === providerId);
         const next = providers[(i + (e.key === "ArrowRight" ? 1 : -1) + providers.length) % providers.length];
         selectModel(next.id, next.models[0].id);
+        e.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]')[providers.indexOf(next)]?.focus();
       }}
     >
       {providers.map((p) => {
@@ -55,7 +47,7 @@ export function ProviderSegmented() {
               role="radio"
               aria-checked={active}
               tabIndex={active ? 0 : -1}
-              onClick={() => selectModel(p.id, p.models[0].id)}
+              onClick={() => { if (!active) selectModel(p.id, p.models[0].id); }}
               className={`h-[30px] rounded-btn pr-1.5 pl-3 text-item ${active ? "text-text" : "pr-3 text-segment-off hover:text-text"}`}
             >
               {p.name}
@@ -87,49 +79,5 @@ export function ProviderSegmented() {
         );
       })}
     </div>
-  );
-}
-
-/** Model picker sebagai dropdown (< 640 px). */
-export function ModelMenu() {
-  const providerId = useUI((s) => s.providerId);
-  const modelId = useUI((s) => s.modelId);
-  const selectModel = useUI((s) => s.selectModel);
-  const provider = providers.find((p) => p.id === providerId);
-
-  return (
-    <Dropdown>
-      <DropdownTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Model: ${provider?.name} ${modelId}. Ganti model`}
-          className="inline-flex h-11 max-w-full items-center gap-1 rounded-search bg-fill-tertiary px-3 text-item text-text"
-        >
-          <span className="truncate">{provider?.name}</span>
-          <ChevronDown size={14} strokeWidth={2} aria-hidden className="shrink-0 text-secondary" />
-        </button>
-      </DropdownTrigger>
-      <DropdownContent align="center" label="Pilih model">
-        <DropdownRadioGroup
-          value={`${providerId}:${modelId}`}
-          onValueChange={(v) => {
-            const [p, m] = v.split(":");
-            selectModel(p, m);
-          }}
-        >
-          {providers.map((p, i) => (
-            <div key={p.id}>
-              {i > 0 && <DropdownSeparator />}
-              <DropdownLabel>{p.name}</DropdownLabel>
-              {p.models.map((m) => (
-                <DropdownRadioItem key={m.id} value={`${p.id}:${m.id}`}>
-                  <ModelOption model={m} />
-                </DropdownRadioItem>
-              ))}
-            </div>
-          ))}
-        </DropdownRadioGroup>
-      </DropdownContent>
-    </Dropdown>
   );
 }

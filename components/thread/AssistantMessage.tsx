@@ -1,6 +1,8 @@
 "use client";
 
 import { Check, Copy, RefreshCw } from "lucide-react";
+import { ModelMenu } from "@/components/header/ModelMenu";
+import { useUI } from "@/stores/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { findModel } from "@/config/models";
 import { useCopy } from "@/hooks/useCopy";
@@ -14,7 +16,7 @@ import { StreamingCaret } from "./StreamingCaret";
 function metaLine(md: BridgeMetadata | undefined, multiplier: number): string | null {
   if (md?.inputTokens != null && md.outputTokens != null) {
     const total = md.inputTokens + md.outputTokens;
-    const billed = billedTokens(md.inputTokens, md.outputTokens, multiplier);
+    const billed = md.billedTokens ?? billedTokens(md.inputTokens, md.outputTokens, multiplier);
     const parts = [formatTokens(total)];
     if (md.latencyMs != null) parts.push(formatDuration(md.latencyMs));
     parts.push(`${formatCompact(billed)} kuota`);
@@ -38,10 +40,11 @@ export function AssistantMessage({
   fallbackProviderId: string;
   fallbackModelId: string;
   streaming?: boolean;
-  onRegenerate?: () => void;
+  onRegenerate?: (providerId: string, modelId: string) => void;
 }) {
+  const catalog = useUI((s) => s.catalog);
   const md = message.metadata;
-  const { provider, model } = findModel(md?.providerId ?? fallbackProviderId, md?.modelId ?? fallbackModelId);
+  const { provider, model } = findModel(md?.providerId ?? fallbackProviderId, md?.modelId ?? fallbackModelId, catalog);
   const { copied, copy } = useCopy();
   const text = messageText(message);
   const meta = streaming ? null : metaLine(md, model?.multiplier ?? 1);
@@ -65,6 +68,7 @@ export function AssistantMessage({
         <div className={`text-body text-text ${streaming ? "[&>p:nth-last-child(2)]:inline" : ""}`}>
           {text && <Markdown>{text}</Markdown>}
           {streaming && <StreamingCaret />}
+          {md?.error && <p className="text-meta text-danger">Balasan gagal diselesaikan.</p>}
         </div>
         {!streaming && (
           <div className="mt-2 flex items-center gap-0.5 text-secondary">
@@ -76,9 +80,12 @@ export function AssistantMessage({
               )}
             </IconButton>
             {onRegenerate && (
-              <IconButton label="Ulangi dengan model terpilih" size="sm" onClick={onRegenerate}>
-                <RefreshCw size={14} strokeWidth={1.8} aria-hidden />
-              </IconButton>
+              <ModelMenu onSelect={onRegenerate} trigger={
+                <button type="button" aria-label="Ulangi dengan model lain" title="Ulangi dengan model lain"
+                  className="inline-flex size-[34px] items-center justify-center rounded-btn hover:bg-hover max-sm:size-11">
+                  <RefreshCw size={14} strokeWidth={1.8} aria-hidden />
+                </button>
+              } />
             )}
             {meta && <p className="ml-2 font-mono text-caption">{meta}</p>}
           </div>

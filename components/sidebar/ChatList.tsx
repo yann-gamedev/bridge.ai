@@ -1,15 +1,17 @@
 "use client";
 
-import { MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
-import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "@/components/ui/Dropdown";
+import { ChatItemMenu } from "./ChatItemMenu";
 import { groupByDate } from "@/lib/dates";
 import { findModel } from "@/config/models";
-import { DUMMY_NOW, type Chat } from "@/lib/dummy";
+import type { Chat } from "@/lib/server/chats";
 import { useUI } from "@/stores/ui";
 
 export function ChatList({ query }: { query: string }) {
   const chats = useUI((s) => s.chats);
+  const closeSidebar = useUI((s) => s.setSidebarDrawerOpen);
+  const now = useUI((s) => s.now);
   const q = query.trim().toLowerCase();
   const filtered = q ? chats.filter((c) => c.title.toLowerCase().includes(q)) : chats;
 
@@ -26,7 +28,7 @@ export function ChatList({ query }: { query: string }) {
     ...(pinned.length ? [{ group: "Disematkan", items: pinned }] : []),
     ...groupByDate(
       filtered.filter((c) => !c.pinned),
-      DUMMY_NOW,
+      new Date(now),
     ),
   ];
 
@@ -39,7 +41,7 @@ export function ChatList({ query }: { query: string }) {
           </h3>
           <ul className="flex flex-col gap-px">
             {items.map((chat) => (
-              <ChatItem key={chat.id} chat={chat} />
+              <ChatItem key={chat.id} chat={chat} onNavigate={() => closeSidebar(false)} />
             ))}
           </ul>
         </section>
@@ -48,12 +50,12 @@ export function ChatList({ query }: { query: string }) {
   );
 }
 
-function ChatItem({ chat }: { chat: Chat }) {
+function ChatItem({ chat, onNavigate }: { chat: Chat; onNavigate: () => void }) {
   const active = useUI((s) => s.activeChatId === chat.id);
-  const { selectChat, renameChat, togglePin, deleteChat } = useUI.getState();
+  const renameChat = useUI((s) => s.renameChat);
   const [editing, setEditing] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const model = findModel(chat.providerId, chat.modelId).model;
+  const catalog = useUI((s) => s.catalog);
+  const model = findModel(chat.providerId, chat.modelId, catalog).model;
 
   if (editing) {
     return (
@@ -81,42 +83,14 @@ function ChatItem({ chat }: { chat: Chat }) {
     <li
       className={`group relative flex items-center rounded-item ${active ? "bg-selected" : "hover:bg-hover"}`}
     >
-      <button
-        type="button"
-        onClick={() => selectChat(chat.id)}
+      <Link href={`/chat/${chat.id}`} prefetch={false} onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center rounded-item py-1.5 pr-9 pl-3 text-left"
       >
         <span className="truncate text-item text-text">{chat.title}</span>
-        <span className="truncate text-caption text-secondary">{model?.name}</span>
-      </button>
-      <Dropdown open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Menu untuk ${chat.title}`}
-            className={`absolute right-1.5 inline-flex size-7 items-center justify-center rounded-btn text-secondary hover:bg-hover hover:text-text focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100 ${menuOpen ? "opacity-100" : "opacity-0"}`}
-          >
-            <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden />
-          </button>
-        </DropdownTrigger>
-        <DropdownContent align="end" label="Aksi chat">
-          <DropdownItem onSelect={() => setEditing(true)}>
-            <Pencil size={14} strokeWidth={1.8} aria-hidden /> Ganti nama
-          </DropdownItem>
-          <DropdownItem onSelect={() => togglePin(chat.id)}>
-            {chat.pinned ? (
-              <PinOff size={14} strokeWidth={1.8} aria-hidden />
-            ) : (
-              <Pin size={14} strokeWidth={1.8} aria-hidden />
-            )}
-            {chat.pinned ? "Lepas sematan" : "Pin"}
-          </DropdownItem>
-          <DropdownItem danger onSelect={() => deleteChat(chat.id)}>
-            <Trash2 size={14} strokeWidth={1.8} aria-hidden /> Hapus
-          </DropdownItem>
-        </DropdownContent>
-      </Dropdown>
+        <span className="truncate text-caption text-secondary">{model?.name ?? chat.modelId}</span>
+      </Link>
+      <ChatItemMenu chat={chat} onRename={() => setEditing(true)} />
     </li>
   );
 }

@@ -1,4 +1,4 @@
-import { defaultModel, defaultProvider, findModel } from "@/config/models";
+import { defaultModel, defaultProvider, findModel, type PublicProvider } from "@/config/models";
 import type { BridgeUIMessage } from "@/lib/chat";
 
 /** Batas parameter yang diterima `POST /api/chat`. */
@@ -33,7 +33,7 @@ function str(v: unknown): string | undefined {
  * `model`/`modelId`, `temperature`, `maxTokens`, `systemPrompt`, `messages`.
  * Struktur part pesan divalidasi lagi oleh AI SDK (`validateUIMessages`) di route.
  */
-export function parseChatRequest(body: unknown): ParseResult {
+export function parseChatRequest(body: unknown, catalog?: readonly PublicProvider[]): ParseResult {
   if (!isRecord(body)) return { ok: false, message: "Body harus objek JSON." };
 
   const { messages } = body;
@@ -51,7 +51,7 @@ export function parseChatRequest(body: unknown): ParseResult {
 
   const providerId = str(body.providerId) ?? str(body.provider) ?? defaultProvider.id;
   const modelId = str(body.modelId) ?? str(body.model) ?? defaultModel.id;
-  if (!findModel(providerId, modelId).model) {
+  if (!findModel(providerId, modelId, catalog).model) {
     return { ok: false, message: `Model ${providerId}/${modelId} tidak ada di config/models.ts.` };
   }
 

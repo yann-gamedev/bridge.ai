@@ -21,7 +21,9 @@ export function sumUsage(
     if (m.role !== "assistant" || !md || md.inputTokens == null || md.outputTokens == null) continue;
     totals.input += md.inputTokens;
     totals.output += md.outputTokens;
-    if (md.providerId && md.modelId) {
+    if (md.billedTokens != null) {
+      totals.billed += md.billedTokens;
+    } else if (md.providerId && md.modelId) {
       totals.billed += billedTokens(md.inputTokens, md.outputTokens, multiplierOf(md.providerId, md.modelId));
     } else {
       totals.billed += billedTokens(md.inputTokens, md.outputTokens, 1);

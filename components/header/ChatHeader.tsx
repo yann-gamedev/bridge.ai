@@ -7,8 +7,9 @@ import { useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
 import { formatCompact } from "@/lib/format";
 import { useBridgeChat } from "@/components/thread/ChatProvider";
 import { sumUsage } from "@/lib/usage";
-import { useActiveChat, useUI } from "@/stores/ui";
-import { ModelMenu, ProviderSegmented } from "./ProviderSegmented";
+import { useActiveChat, useUI, useUIStore } from "@/stores/ui";
+import { ModelMenu } from "./ModelMenu";
+import { ProviderSegmented } from "./ProviderSegmented";
 
 export function ChatHeader() {
   const chat = useActiveChat();
@@ -16,7 +17,7 @@ export function ChatHeader() {
   const wide = useMediaQuery(WIDE);
   const inspectorShown = useUI((s) => (wide ? s.inspectorOpen : s.inspectorDrawerOpen));
   const sidebarDrawerOpen = useUI((s) => s.sidebarDrawerOpen);
-  const { toggleInspector, setSidebarDrawerOpen } = useUI.getState();
+  const { toggleInspector, setSidebarDrawerOpen } = useUIStore().getState();
 
   const usage = sumUsage(messages);
 
