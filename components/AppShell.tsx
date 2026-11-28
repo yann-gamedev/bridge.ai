@@ -37,6 +37,14 @@ function Shell({ chatId, initialMessages }: { chatId?: string; initialMessages: 
   const { setInspectorDrawerOpen, setSidebarDrawerOpen, toggleInspector } = store.getState();
 
   useShortcuts();
+  useEffect(() => {
+    const { flushSettings } = store.getState();
+    window.addEventListener("pagehide", flushSettings);
+    return () => {
+      window.removeEventListener("pagehide", flushSettings);
+      void flushSettings();
+    };
+  }, [store]);
 
   return (
     <TooltipProvider>

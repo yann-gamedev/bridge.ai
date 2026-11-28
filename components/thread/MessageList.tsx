@@ -17,7 +17,7 @@ const examples = [
 ];
 
 export function MessageList() {
-  const { messages, status, error, busy, regenerate, setMessages, clearError } = useBridgeChat();
+  const { messages, status, error, busy, regenerate, setMessages, clearError, confirmQuota } = useBridgeChat();
   const setDraft = useUI((s) => s.setDraft);
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
@@ -33,7 +33,7 @@ export function MessageList() {
   async function retry(messageId?: string, selection?: { providerId: string; modelId: string }) {
     clearError();
     if (!messageId) {
-      await regenerate();
+      await regenerate({ body: selection });
       return;
     }
 
@@ -86,7 +86,8 @@ export function MessageList() {
               fallbackProviderId={providerId}
               fallbackModelId={modelId}
               streaming={m.id === streamingId}
-              onRegenerate={busy ? undefined : (providerId, modelId) => void retry(m.id, { providerId, modelId })}
+              onRegenerate={busy ? undefined : (providerId, modelId) =>
+                confirmQuota(providerId, () => void retry(m.id, { providerId, modelId }))}
             />
           ) : null,
         )}
@@ -104,7 +105,7 @@ export function MessageList() {
       </p>
       {error && status === "error" && (
         <div className="mt-6">
-          <ErrorCard error={error} providerId={providerId} onRetry={() => void retry(last?.role === "assistant" ? last.id : undefined)} disabled={busy} />
+          <ErrorCard error={error} providerId={providerId} onRetry={() => confirmQuota(providerId, () => void retry(last?.role === "assistant" ? last.id : undefined, { providerId, modelId }))} disabled={busy} />
         </div>
       )}
     </section>

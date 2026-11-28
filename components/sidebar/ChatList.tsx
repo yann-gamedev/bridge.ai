@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChatItemMenu } from "./ChatItemMenu";
 import { groupByDate } from "@/lib/dates";
@@ -51,6 +52,8 @@ export function ChatList({ query }: { query: string }) {
 }
 
 function ChatItem({ chat, onNavigate }: { chat: Chat; onNavigate: () => void }) {
+  const router = useRouter();
+  const flushSettings = useUI((s) => s.flushSettings);
   const active = useUI((s) => s.activeChatId === chat.id);
   const renameChat = useUI((s) => s.renameChat);
   const [editing, setEditing] = useState(false);
@@ -83,7 +86,11 @@ function ChatItem({ chat, onNavigate }: { chat: Chat; onNavigate: () => void }) 
     <li
       className={`group relative flex items-center rounded-item ${active ? "bg-selected" : "hover:bg-hover"}`}
     >
-      <Link href={`/chat/${chat.id}`} prefetch={false} onClick={onNavigate}
+      <Link href={`/chat/${chat.id}`} prefetch={false} onNavigate={(event) => {
+        event.preventDefault();
+        onNavigate();
+        if (!active) void flushSettings().then(() => router.push(`/chat/${chat.id}`));
+      }}
         aria-current={active ? "page" : undefined}
         className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center rounded-item py-1.5 pr-9 pl-3 text-left"
       >

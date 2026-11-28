@@ -7,6 +7,12 @@ export function billedTokens(input: number, output: number, multiplier: number):
 }
 
 export type UsageTotals = { input: number; output: number; billed: number };
+export type MonthlyUsage = {
+  month: string;
+  inputTokens: number;
+  outputTokens: number;
+  billedTokens: number;
+};
 
 /**
  * Jumlahkan usage balasan asisten. Kuota dihitung per pesan dengan multiplier

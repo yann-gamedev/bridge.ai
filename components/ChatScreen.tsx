@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { getChat, getChatHistory, listMessages } from "@/lib/server/chats";
 import { getProviderStatuses } from "@/lib/server/env";
 import { listCredits } from "@/lib/server/credits";
+import { getMonthlyUsage } from "@/lib/server/usage";
 
 export async function ChatScreen({ params }: { params?: Promise<{ id: string }> }) {
   await connection();
@@ -18,5 +19,6 @@ export async function ChatScreen({ params }: { params?: Promise<{ id: string }> 
     initialMessages={id ? listMessages(id) : []}
     providers={await getProviderStatuses()}
     credits={listCredits()}
+    monthlyUsage={getMonthlyUsage()}
   />;
 }
