@@ -25,6 +25,7 @@ Dokumen ini adalah acuan visual dan interaksi. Semua komponen harus mengikuti to
 | `--text` | `#1D1D1F` | Teks utama, tombol kirim |
 | `--text-secondary` | `#6E6E73` | Label, meta, timestamp (lolos 4.5:1 di `#F5F5F7`) |
 | `--text-segment-off` | `#48484A` | Segmen tidak aktif |
+| `--text-on-accent` | `#FFFFFF` | Teks di atas `--accent` (bubble user) |
 | `--separator` | `#E5E5EA` | Border kartu, sidebar |
 | `--separator-soft` | `#F0F0F2` | Border header, baris dalam kartu |
 | `--border-input` | `#D2D2D7` | Border composer |
@@ -61,9 +62,10 @@ Inter dan JetBrains Mono dimuat sebagai fallback (Windows/Linux), lewat `next/fo
 ### Spasi, radius, bayangan
 
 - Skala spasi: `2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32` px.
-- Radius: `7` (tombol kecil, segmen), `8–9` (item list, search), `12` (kartu, blok kode), `20` (bubble), `22` (composer), `99` (pill, badge), `50%` (avatar, tombol bulat).
+- Radius: `7` (tombol kecil, segmen), `8–9` (item list, search), `12` (kartu, blok kode), `20` (bubble), `22` (composer), `6` (sudut ekor bubble user), `16` (modal), `99` (pill, badge), `50%` (avatar, tombol bulat).
 - Bayangan: hanya dua. Composer `0 4px 24px rgba(0,0,0,.06)`, segmen aktif `0 1px 3px rgba(0,0,0,.12)`.
 - Focus ring: `outline: 3px solid rgba(0,113,227,.45); outline-offset: 2px`.
+- Implementasi: `app/globals.css`. Utility Tailwind: warna `bg-/text-/border-` + `bg`, `sidebar`, `inspector`, `fill-tertiary`, `hover`, `selected`, `text`, `secondary`, `segment-off`, `on-accent`, `separator`, `separator-soft`, `border-input`, `accent`, `link`, `success`, `success-text`, `success-bg`, `danger`, `warning`; radius `rounded-btn/item/search/card/modal/bubble/bubble-tail/composer/pill/round`; bayangan `shadow-composer/segment`; teks `text-title/body/body-user/item/label/meta/caption/stat/code`. Palet, radius, bayangan, dan ukuran teks bawaan Tailwind dimatikan.
 
 ### Ikon
 
