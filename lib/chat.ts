@@ -1,4 +1,5 @@
 import type { UIMessage } from "ai";
+import type { PublicProvider } from "@/config/models";
 
 /**
  * Metadata pesan Bridge. Untuk balasan asisten, server mengirim `providerId`,
@@ -22,9 +23,9 @@ export type BridgeUIMessage = UIMessage<BridgeMetadata>;
 
 /**
  * Status key yang aman dikirim ke klien (tanpa key asli).
- * `configured` = ada di env; `rejected` = provider membalas 401 di sesi ini.
+ * Status tes berlaku selama sesi server.
  */
-export type KeyStatus = "missing" | "configured" | "rejected";
+export type KeyStatus = "missing" | "configured" | "valid" | "rejected";
 
 export type ProviderKeyInfo = {
   providerId: string;
@@ -39,3 +40,5 @@ export function messageText(message: Pick<UIMessage, "parts">): string {
     .map((p) => (p.type === "text" ? p.text : ""))
     .join("");
 }
+
+export type ProviderStatus = PublicProvider & ProviderKeyInfo & { envVarName: string };

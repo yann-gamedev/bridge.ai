@@ -50,6 +50,7 @@ export function ChatProvider({ children, chatId, initialMessages }: {
     throttle: 50,
     onFinish: ({ message, isAbort }) => {
       void store.getState().refreshChat(store.getState().activeChatId);
+      void store.getState().refreshCredits().catch(() => {});
       if (!isAbort || message.role !== "assistant") return;
       chat.setMessages((list) => list.map((m) => m.id === message.id ? {
         ...m,
