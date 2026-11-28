@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Composer } from "@/components/composer/Composer";
 import { ChatHeader } from "@/components/header/ChatHeader";
 import { Inspector } from "@/components/inspector/Inspector";
@@ -10,8 +10,8 @@ import { MessageList } from "@/components/thread/MessageList";
 import { Drawer } from "@/components/ui/Drawer";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { isWide, useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
-import type { ProviderKeyInfo } from "@/lib/chat";
-import { useUI } from "@/stores/ui";
+import type { BridgeUIMessage } from "@/lib/chat";
+import { createUI, UIContext, useUI, useUIStore, type UIInitial } from "@/stores/ui";
 
 const LG = "(min-width: 1024px)";
 
@@ -20,24 +20,27 @@ const LG = "(min-width: 1024px)";
  * ≥ 1280 sidebar · thread · inspector; 1024–1279 inspector jadi drawer kanan;
  * < 1024 sidebar juga jadi drawer kiri.
  */
-export function AppShell({ keys }: { keys: ProviderKeyInfo[] }) {
+export function AppShell({ initialMessages, ...initial }: UIInitial & { initialMessages: BridgeUIMessage[] }) {
+  const [store] = useState(() => createUI(initial));
+  return <UIContext.Provider value={store}>
+    <Shell chatId={initial.active?.id} initialMessages={initialMessages} />
+  </UIContext.Provider>;
+}
+
+function Shell({ chatId, initialMessages }: { chatId?: string; initialMessages: BridgeUIMessage[] }) {
+  const store = useUIStore();
   const wide = useMediaQuery(WIDE);
   const lg = useMediaQuery(LG);
   const inspectorOpen = useUI((s) => s.inspectorOpen);
   const inspectorDrawerOpen = useUI((s) => s.inspectorDrawerOpen);
   const sidebarDrawerOpen = useUI((s) => s.sidebarDrawerOpen);
-  const { setInspectorDrawerOpen, setSidebarDrawerOpen, toggleInspector } = useUI.getState();
+  const { setInspectorDrawerOpen, setSidebarDrawerOpen, toggleInspector } = store.getState();
 
   useShortcuts();
 
-  // Status key dihitung server (app/page.tsx); hanya status + last4 yang sampai ke klien.
-  useEffect(() => {
-    useUI.getState().setKeys(keys);
-  }, [keys]);
-
   return (
     <TooltipProvider>
-      <ChatProvider>
+      <ChatProvider chatId={chatId} initialMessages={initialMessages}>
       <div className="flex h-dvh overflow-hidden">
         <div className="hidden shrink-0 border-r border-separator lg:flex">
           <Sidebar searchId="chat-search" />
@@ -82,6 +85,7 @@ export function AppShell({ keys }: { keys: ProviderKeyInfo[] }) {
 
 /** ⌘/Ctrl K: cari chat · ⌘/Ctrl .: toggle inspector. Shortcut lain menyusul di M6. */
 function useShortcuts() {
+  const store = useUIStore();
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
@@ -91,15 +95,15 @@ function useShortcuts() {
         if (window.matchMedia(LG).matches) {
           document.getElementById("chat-search")?.focus();
         } else {
-          useUI.getState().setSidebarDrawerOpen(true);
+          store.getState().setSidebarDrawerOpen(true);
           setTimeout(() => document.getElementById("chat-search-drawer")?.focus(), 50);
         }
       } else if (key === ".") {
         e.preventDefault();
-        useUI.getState().toggleInspector(isWide());
+        store.getState().toggleInspector(isWide());
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [store]);
 }

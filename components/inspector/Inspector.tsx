@@ -6,9 +6,10 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Slider } from "@/components/ui/Slider";
 import { useBridgeChat } from "@/components/thread/ChatProvider";
 import { findModel } from "@/config/models";
+import { LIMITS } from "@/lib/chat-request";
 import { formatCompact } from "@/lib/format";
 import { sumUsage } from "@/lib/usage";
-import { useUI } from "@/stores/ui";
+import { useUI, useUIStore } from "@/stores/ui";
 
 function Section({ title, id, children }: { title: string; id: string; children: ReactNode }) {
   return (
@@ -30,9 +31,11 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const temperature = useUI((s) => s.temperature);
   const maxTokens = useUI((s) => s.maxTokens);
   const systemPrompt = useUI((s) => s.systemPrompt);
+  const savedSystemPrompt = useUI((s) => s.chats.find((chat) => chat.id === s.activeChatId)?.systemPrompt);
   const { messages } = useBridgeChat();
-  const { setTemperature, setMaxTokens, setSystemPrompt } = useUI.getState();
-  const { provider, model } = findModel(providerId, modelId);
+  const { setTemperature, setMaxTokens, setSystemPrompt, saveSettings } = useUIStore().getState();
+  const catalog = useUI((s) => s.catalog);
+  const { provider, model } = findModel(providerId, modelId, catalog);
   const key = useUI((s) => s.keys[providerId]);
 
   // Kuota dihitung per pesan dengan multiplier model pesan itu.
@@ -85,6 +88,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             max={2}
             step={0.1}
             onChange={setTemperature}
+            onCommit={(value) => saveSettings({ temperature: value })}
             format={(v) => v.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           />
           <Slider
@@ -94,6 +98,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             max={8192}
             step={256}
             onChange={setMaxTokens}
+            onCommit={(value) => saveSettings({ maxTokens: value })}
             format={(v) => v.toLocaleString("id-ID")}
           />
         </Section>
@@ -106,7 +111,11 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             id="system-prompt"
             rows={4}
             value={systemPrompt}
+            maxLength={LIMITS.systemPrompt}
             onChange={(e) => setSystemPrompt(e.target.value)}
+            onBlur={(e) => {
+              if (e.target.value !== savedSystemPrompt) saveSettings({ systemPrompt: e.target.value });
+            }}
             placeholder="Mis. Jawab singkat dalam bahasa Indonesia."
             className="w-full resize-y rounded-card border border-border-input bg-bg px-3 py-2 text-item font-normal text-text outline-none placeholder:text-secondary focus:border-accent"
           />

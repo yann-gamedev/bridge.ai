@@ -1,132 +1,169 @@
-import { create } from "zustand";
-import type { BridgeUIMessage, ProviderKeyInfo } from "@/lib/chat";
-import { chats, messagesByChat, type Chat } from "@/lib/dummy";
+import { createContext, useContext } from "react";
+import { createStore, useStore } from "zustand";
+import { defaultModel, defaultProvider, type PublicProvider } from "@/config/models";
+import type { ProviderKeyInfo } from "@/lib/chat";
+import type { Chat, ChatPatch } from "@/lib/server/chats";
+
+export type UIInitial = {
+  active?: Chat;
+  chats: Chat[];
+  keys: ProviderKeyInfo[];
+  catalog: PublicProvider[];
+  now: number;
+};
+
+async function chatApi<T>(path = "", method = "GET", fields?: ChatPatch): Promise<T> {
+  const response = await fetch(`/api/chats${path}`, {
+    method,
+    headers: fields ? { "Content-Type": "application/json" } : undefined,
+    body: fields ? JSON.stringify(fields) : undefined,
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Perubahan chat gagal disimpan.");
+  return response.status === 204 ? undefined as T : response.json();
+}
+
+export function createUI({ active, chats, keys, catalog, now }: UIInitial) {
+  const fallback = catalog.find((p) => p.id === defaultProvider.id)?.models[0] ?? defaultModel;
+  return createStore<UIState>((set, get) => {
+    const reportError = () => set({ chatError: "Perubahan chat gagal disimpan. Coba lagi." });
+    const updateList = (chat: Chat) => set((s: UIState) => ({
+      chats: [chat, ...s.chats.filter((c) => c.id !== chat.id)].sort((a, b) =>
+        Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt),
+      ),
+      now: Date.now(),
+    }));
+
+    let pending = Promise.resolve();
+    function patch(id: string, fields: ChatPatch) {
+      pending = pending.then(async () => {
+        updateList(await chatApi<Chat>(`/${id}`, "PATCH", fields));
+        set({ chatError: "" });
+      }).catch(reportError);
+      return pending;
+    }
+
+    return {
+      activeChatId: active?.id ?? "",
+      providerId: active?.providerId ?? defaultProvider.id,
+      modelId: active?.modelId ?? fallback.id,
+      temperature: active?.temperature ?? 0.7,
+      maxTokens: active?.maxTokens ?? 2048,
+      systemPrompt: active?.systemPrompt ?? "",
+      inspectorOpen: true,
+      inspectorDrawerOpen: false,
+      sidebarDrawerOpen: false,
+      draft: "",
+      chatError: "",
+      chats,
+      catalog,
+      now,
+      keys: Object.fromEntries(keys.map((key) => [key.providerId, key])),
+      toggleInspector: (wide: boolean) => set((s: UIState) =>
+        wide ? { inspectorOpen: !s.inspectorOpen } : { inspectorDrawerOpen: !s.inspectorDrawerOpen },
+      ),
+      openInspector: (wide: boolean) => set(wide ? { inspectorOpen: true } : { inspectorDrawerOpen: true }),
+      setInspectorDrawerOpen: (inspectorDrawerOpen: boolean) => set({ inspectorDrawerOpen }),
+      setSidebarDrawerOpen: (sidebarDrawerOpen: boolean) => set({ sidebarDrawerOpen }),
+      selectModel: (providerId: string, modelId: string) => {
+        const id = get().activeChatId;
+        if (!id) {
+          set({ providerId, modelId });
+          return;
+        }
+        set({ providerId, modelId });
+        return patch(id, { providerId, modelId });
+      },
+      setTemperature: (temperature: number) => set({ temperature }),
+      setMaxTokens: (maxTokens: number) => set({ maxTokens }),
+      setSystemPrompt: (systemPrompt: string) => set({ systemPrompt }),
+      setDraft: (draft: string) => set({ draft }),
+      saveSettings: (fields: ChatSettings) => {
+        const id = get().activeChatId;
+        if (id) return patch(id, fields);
+      },
+      renameChat: (id: string, title: string) => patch(id, { title }),
+      togglePin: (id: string, pinned: boolean) => patch(id, { pinned }),
+      deleteChat: async (id: string) => {
+        try {
+          await pending;
+          await chatApi(`/${id}`, "DELETE");
+          set((s: UIState) => ({ chats: s.chats.filter((c) => c.id !== id), chatError: "" }));
+          return true;
+        } catch {
+          reportError();
+          return false;
+        }
+      },
+      createChat: async (activate = false) => {
+        const { providerId, modelId, temperature, maxTokens, systemPrompt } = get();
+        const chat = await chatApi<Chat>("", "POST", { providerId, modelId, temperature, maxTokens, systemPrompt });
+        updateList(chat);
+        if (activate) set({ activeChatId: chat.id });
+        return chat.id;
+      },
+      refreshChat: async (id: string) => {
+        if (!id) return;
+        try {
+          updateList(await chatApi<Chat>(`/${id}`));
+        } catch {
+          // Chat sudah bisa dihapus dari tab lain.
+        }
+      },
+      markKeyRejected: (providerId: string) => set((s: UIState) => {
+        const key = s.keys[providerId];
+        return key ? { keys: { ...s.keys, [providerId]: { ...key, status: "rejected" } } } : {};
+      }),
+    };
+  });
+}
+
+type ChatSettings = Pick<ChatPatch, "temperature" | "maxTokens" | "systemPrompt">;
 
 type UIState = {
-  /** Inspector sebagai kolom ketiga (≥ 1280 px). */
-  inspectorOpen: boolean;
-  /** Inspector sebagai drawer kanan (< 1280 px). */
-  inspectorDrawerOpen: boolean;
-  /** Sidebar sebagai drawer kiri (< 1024 px). */
-  sidebarDrawerOpen: boolean;
   activeChatId: string;
   providerId: string;
   modelId: string;
   temperature: number;
   maxTokens: number;
   systemPrompt: string;
-  /** Isi composer (chip contoh bisa mengisinya). */
+  inspectorOpen: boolean;
+  inspectorDrawerOpen: boolean;
+  sidebarDrawerOpen: boolean;
   draft: string;
+  chatError: string;
   chats: Chat[];
-  /** Pesan per chat (dummy M1 + hasil chat live; disimpan ke SQLite mulai M3). */
-  messages: Record<string, BridgeUIMessage[]>;
-  /** Status key per provider dari server (tanpa key asli). */
+  catalog: PublicProvider[];
+  now: number;
   keys: Record<string, ProviderKeyInfo>;
-
-  /** `wide` = viewport ≥ 1280 px: toggle kolom; selain itu toggle drawer. */
   toggleInspector: (wide: boolean) => void;
   openInspector: (wide: boolean) => void;
   setInspectorDrawerOpen: (open: boolean) => void;
   setSidebarDrawerOpen: (open: boolean) => void;
-  selectChat: (id: string) => void;
   selectModel: (providerId: string, modelId: string) => void;
-  setTemperature: (v: number) => void;
-  setMaxTokens: (v: number) => void;
-  setSystemPrompt: (v: string) => void;
-  setDraft: (v: string) => void;
+  setTemperature: (temperature: number) => void;
+  setMaxTokens: (maxTokens: number) => void;
+  setSystemPrompt: (systemPrompt: string) => void;
+  setDraft: (draft: string) => void;
+  saveSettings: (fields: ChatSettings) => void;
   renameChat: (id: string, title: string) => void;
-  togglePin: (id: string) => void;
-  deleteChat: (id: string) => void;
-  newChat: () => void;
-  setChatMessages: (chatId: string, messages: BridgeUIMessage[]) => void;
-  /** Tandai chat aktif baru diperbarui (urutan sidebar). */
-  touchChat: () => void;
-  setKeys: (keys: ProviderKeyInfo[]) => void;
+  togglePin: (id: string, pinned: boolean) => void;
+  deleteChat: (id: string) => Promise<boolean>;
+  createChat: (activate?: boolean) => Promise<string>;
+  refreshChat: (id: string) => Promise<void>;
   markKeyRejected: (providerId: string) => void;
 };
+export const UIContext = createContext<ReturnType<typeof createUI> | null>(null);
 
-let seq = 0;
+export function useUIStore() {
+  const store = useContext(UIContext);
+  if (!store) throw new Error("UIContext tidak tersedia.");
+  return store;
+}
 
-export const useUI = create<UIState>()((set, get) => ({
-  inspectorOpen: true,
-  inspectorDrawerOpen: false,
-  sidebarDrawerOpen: false,
-  activeChatId: chats[0].id,
-  providerId: chats[0].providerId,
-  modelId: chats[0].modelId,
-  temperature: 0.7,
-  maxTokens: 2048,
-  systemPrompt: "",
-  draft: "",
-  chats,
-  messages: messagesByChat,
-  keys: {},
-
-  toggleInspector: (wide) =>
-    set((s) =>
-      wide ? { inspectorOpen: !s.inspectorOpen } : { inspectorDrawerOpen: !s.inspectorDrawerOpen },
-    ),
-  openInspector: (wide) => set(wide ? { inspectorOpen: true } : { inspectorDrawerOpen: true }),
-  setInspectorDrawerOpen: (inspectorDrawerOpen) => set({ inspectorDrawerOpen }),
-  setSidebarDrawerOpen: (sidebarDrawerOpen) => set({ sidebarDrawerOpen }),
-  selectChat: (id) => {
-    const chat = get().chats.find((c) => c.id === id);
-    if (!chat) return;
-    set({
-      activeChatId: id,
-      providerId: chat.providerId,
-      modelId: chat.modelId,
-      sidebarDrawerOpen: false,
-    });
-  },
-  selectModel: (providerId, modelId) =>
-    set((s) => ({
-      providerId,
-      modelId,
-      chats: s.chats.map((c) => (c.id === s.activeChatId ? { ...c, providerId, modelId } : c)),
-    })),
-  setTemperature: (temperature) => set({ temperature }),
-  setMaxTokens: (maxTokens) => set({ maxTokens }),
-  setSystemPrompt: (systemPrompt) => set({ systemPrompt }),
-  setDraft: (draft) => set({ draft }),
-  renameChat: (id, title) =>
-    set((s) => ({ chats: s.chats.map((c) => (c.id === id ? { ...c, title } : c)) })),
-  togglePin: (id) =>
-    set((s) => ({ chats: s.chats.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)) })),
-  deleteChat: (id) =>
-    set((s) => {
-      const rest = s.chats.filter((c) => c.id !== id);
-      return {
-        chats: rest,
-        activeChatId: s.activeChatId === id ? (rest[0]?.id ?? "") : s.activeChatId,
-      };
-    }),
-  newChat: () =>
-    set((s) => {
-      const chat: Chat = {
-        id: `new-${++seq}`,
-        title: "Chat baru",
-        providerId: s.providerId,
-        modelId: s.modelId,
-        updatedAt: new Date().toISOString(),
-      };
-      return { chats: [chat, ...s.chats], activeChatId: chat.id, sidebarDrawerOpen: false };
-    }),
-  setChatMessages: (chatId, messages) =>
-    set((s) => ({ messages: { ...s.messages, [chatId]: messages } })),
-  touchChat: () =>
-    set((s) => ({
-      chats: s.chats.map((c) =>
-        c.id === s.activeChatId ? { ...c, updatedAt: new Date().toISOString() } : c,
-      ),
-    })),
-  setKeys: (keys) => set({ keys: Object.fromEntries(keys.map((k) => [k.providerId, k])) }),
-  markKeyRejected: (providerId) =>
-    set((s) => {
-      const k = s.keys[providerId];
-      return k ? { keys: { ...s.keys, [providerId]: { ...k, status: "rejected" } } } : {};
-    }),
-}));
+export function useUI<T>(selector: (state: UIState) => T) {
+  return useStore(useUIStore(), selector);
+}
 
 export function useActiveChat() {
   return useUI((s) => s.chats.find((c) => c.id === s.activeChatId));

@@ -9,6 +9,7 @@ export function Slider({
   max,
   step,
   onChange,
+  onCommit,
   format = String,
 }: {
   label: string;
@@ -17,6 +18,7 @@ export function Slider({
   max: number;
   step: number;
   onChange: (v: number) => void;
+  onCommit?: (v: number) => void;
   format?: (v: number) => string;
 }) {
   const id = `slider-${label.toLowerCase().replace(/\s+/g, "-")}`;
@@ -37,6 +39,7 @@ export function Slider({
         max={max}
         step={step}
         onValueChange={([v]) => onChange(v)}
+        onValueCommit={([v]) => onCommit?.(v)}
       >
         <RS.Track className="relative h-1 grow rounded-pill bg-fill-tertiary">
           <RS.Range className="absolute h-full rounded-pill bg-accent" />

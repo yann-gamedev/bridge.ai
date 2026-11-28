@@ -12,20 +12,13 @@ export type BridgeMetadata = {
   inputTokens?: number;
   outputTokens?: number;
   latencyMs?: number;
+  billedTokens?: number;
+  error?: string;
   /** true bila pengguna menekan Stop sebelum selesai. */
   aborted?: boolean;
 };
 
 export type BridgeUIMessage = UIMessage<BridgeMetadata>;
-
-/** Body tambahan yang dikirim klien ke `POST /api/chat` di samping `messages`. */
-export type ChatRequestOptions = {
-  providerId: string;
-  modelId: string;
-  temperature: number;
-  maxTokens: number;
-  systemPrompt: string;
-};
 
 /**
  * Status key yang aman dikirim ke klien (tanpa key asli).

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
-import { findModel } from "@/config/models";
+import { findModel, type PublicProvider } from "@/config/models";
 import { getApiKey, getBaseURL } from "./env";
 
 export type ResolveModelResult =
@@ -14,8 +14,8 @@ export type ResolveModelResult =
  * Selalu lewat instance provider, bukan string "provider/model" (string itu
  * dirutekan ke AI Gateway).
  */
-export function resolveModel(providerId: string, modelId: string): ResolveModelResult {
-  const { provider, model } = findModel(providerId, modelId);
+export function resolveModel(providerId: string, modelId: string, catalog?: readonly PublicProvider[]): ResolveModelResult {
+  const { provider, model } = findModel(providerId, modelId, catalog);
   if (!provider || !model) return { ok: false, reason: "unknown_model" };
 
   const apiKey = getApiKey(provider.id);

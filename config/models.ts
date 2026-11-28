@@ -39,6 +39,8 @@ export type ProviderConfig = {
   checkedAt: string;
 };
 
+export type PublicProvider = Pick<ProviderConfig, "id" | "name" | "envName" | "models">;
+
 export const providers: ProviderConfig[] = [
   {
     id: "tokenflow",
@@ -68,11 +70,16 @@ export function findProvider(providerId: string): ProviderConfig | undefined {
   return providers.find((p) => p.id === providerId);
 }
 
-export function findModel(
-  providerId: string,
-  modelId: string,
-): { provider: ProviderConfig | undefined; model: ModelConfig | undefined } {
-  const provider = findProvider(providerId);
+export function findModel(providerId: string, modelId: string): {
+  provider: ProviderConfig | undefined;
+  model: ModelConfig | undefined;
+};
+export function findModel(providerId: string, modelId: string, catalog?: readonly PublicProvider[]): {
+  provider: PublicProvider | undefined;
+  model: ModelConfig | undefined;
+};
+export function findModel(providerId: string, modelId: string, catalog: readonly PublicProvider[] = providers) {
+  const provider = catalog.find((p) => p.id === providerId);
   return { provider, model: provider?.models.find((m) => m.id === modelId) };
 }
 

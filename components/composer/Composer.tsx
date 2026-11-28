@@ -6,7 +6,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { isWide } from "@/hooks/useMediaQuery";
 import { useBridgeChat } from "@/components/thread/ChatProvider";
 import { findModel } from "@/config/models";
-import { useUI } from "@/stores/ui";
+import { useUI, useUIStore } from "@/stores/ui";
 
 const MAX_ROWS = 10;
 
@@ -16,13 +16,14 @@ export function Composer() {
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
   const systemPromptActive = useUI((s) => s.systemPrompt.trim().length > 0);
-  const { openInspector } = useUI.getState();
+  const { openInspector } = useUIStore().getState();
+  const catalog = useUI((s) => s.catalog);
   const { sendMessage, stop, busy } = useBridgeChat();
   const [files, setFiles] = useState<File[]>([]);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const { provider, model } = findModel(providerId, modelId);
+  const { provider, model } = findModel(providerId, modelId, catalog);
   const canSend = !busy && (draft.trim().length > 0 || files.length > 0);
 
   // Auto-grow 1–10 baris.
@@ -46,7 +47,6 @@ export function Composer() {
     } else {
       void sendMessage({ text });
     }
-    useUI.getState().touchChat();
     setDraft("");
     setFiles([]);
     textarea.current?.focus();

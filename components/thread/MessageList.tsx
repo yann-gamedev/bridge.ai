@@ -16,7 +16,7 @@ const examples = [
 ];
 
 export function MessageList() {
-  const { messages, status, error, busy, regenerate, clearError } = useBridgeChat();
+  const { messages, status, error, busy, regenerate, setMessages, clearError } = useBridgeChat();
   const setDraft = useUI((s) => s.setDraft);
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
@@ -26,9 +26,22 @@ export function MessageList() {
   // Menunggu token pertama: belum ada pesan asisten baru.
   const waiting = busy && last?.role === "user";
 
-  function retry() {
+  async function retry(messageId?: string, selection?: { providerId: string; modelId: string }) {
     clearError();
-    void regenerate();
+    if (!messageId) {
+      await regenerate();
+      return;
+    }
+
+    const index = messages.findIndex((message) => message.id === messageId);
+    const original = messages[index];
+    const tail = messages.slice(index + 1);
+    await regenerate({ messageId, body: selection });
+    setMessages((list) => [
+      ...list,
+      ...(list.some((message) => message.id === messageId) ? [] : [original]),
+      ...tail,
+    ]);
   }
 
   if (!messages.length) {
@@ -69,7 +82,7 @@ export function MessageList() {
               fallbackProviderId={providerId}
               fallbackModelId={modelId}
               streaming={m.id === streamingId}
-              onRegenerate={busy ? undefined : () => void regenerate({ messageId: m.id })}
+              onRegenerate={busy ? undefined : (providerId, modelId) => void retry(m.id, { providerId, modelId })}
             />
           ) : null,
         )}
@@ -87,7 +100,7 @@ export function MessageList() {
       </p>
       {error && status === "error" && (
         <div className="mt-6">
-          <ErrorCard error={error} providerId={providerId} onRetry={retry} disabled={busy} />
+          <ErrorCard error={error} providerId={providerId} onRetry={() => void retry(last?.role === "assistant" ? last.id : undefined)} disabled={busy} />
         </div>
       )}
     </section>
