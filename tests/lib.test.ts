@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dateGroup, groupByDate } from "@/lib/dates";
 import { formatCompact, formatDuration, formatTokens } from "@/lib/format";
-import { billedTokens } from "@/lib/usage";
+import { billedTokens, sumUsage } from "@/lib/usage";
 
 describe("format", () => {
   it("angka ringkas", () => {
@@ -19,11 +19,29 @@ describe("format", () => {
 describe("usage", () => {
   it("(input + output) × multiplier", () => {
     expect(billedTokens(100, 312, 3.5)).toBe(1442);
+    expect(billedTokens(1, 2, 3.5)).toBe(11);
   });
+});
+
+it("menjumlahkan pemakaian tercatat dan memakai multiplier untuk data lama", () => {
+  const providerId = "tokenflow";
+  const modelId = "deepseek-v4.1-flash-1017-mod";
+  expect(sumUsage([
+    { role: "assistant", metadata: { providerId, modelId, inputTokens: 10, outputTokens: 10 } },
+    { role: "assistant", metadata: { inputTokens: 3, outputTokens: 5, billedTokens: 25 } },
+    { role: "assistant", metadata: { inputTokens: 1, outputTokens: 4 } },
+    { role: "assistant", metadata: { inputTokens: 100 } },
+    { role: "user", metadata: { inputTokens: 100, outputTokens: 100 } },
+  ])).toEqual({ input: 14, output: 19, billed: 100 });
 });
 
 describe("dates", () => {
   const now = new Date(2026, 10, 29, 10, 0);
+  it("berpindah grup tepat pada tengah malam lokal", () => {
+    const edge = new Date(2027, 0, 1, 0, 0);
+    expect(dateGroup(edge, edge)).toBe("Hari ini");
+    expect(dateGroup(new Date(edge.getTime() - 1), edge)).toBe("Kemarin");
+  });
   it("grup", () => {
     expect(dateGroup(new Date(2026, 10, 29, 0, 5), now)).toBe("Hari ini");
     expect(dateGroup(new Date(2026, 10, 28, 23, 59), now)).toBe("Kemarin");

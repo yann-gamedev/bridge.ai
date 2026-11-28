@@ -1,14 +1,15 @@
 import { createContext, useContext } from "react";
 import { createStore, useStore } from "zustand";
 import { defaultModel, defaultProvider, type PublicProvider } from "@/config/models";
-import type { ProviderKeyInfo } from "@/lib/chat";
+import type { ProviderStatus } from "@/lib/chat";
+import type { CreditSummary } from "@/lib/credits";
 import type { Chat, ChatPatch } from "@/lib/server/chats";
 
 export type UIInitial = {
   active?: Chat;
   chats: Chat[];
-  keys: ProviderKeyInfo[];
-  catalog: PublicProvider[];
+  providers: ProviderStatus[];
+  credits: CreditSummary[];
   now: number;
 };
 
@@ -23,7 +24,8 @@ async function chatApi<T>(path = "", method = "GET", fields?: ChatPatch): Promis
   return response.status === 204 ? undefined as T : response.json();
 }
 
-export function createUI({ active, chats, keys, catalog, now }: UIInitial) {
+export function createUI({ active, chats, providers, credits, now }: UIInitial) {
+  const catalog = providers;
   const fallback = catalog.find((p) => p.id === defaultProvider.id)?.models[0] ?? defaultModel;
   return createStore<UIState>((set, get) => {
     const reportError = () => set({ chatError: "Perubahan chat gagal disimpan. Coba lagi." });
@@ -35,6 +37,7 @@ export function createUI({ active, chats, keys, catalog, now }: UIInitial) {
     }));
 
     let pending = Promise.resolve();
+    let creditRevision = 0;
     function patch(id: string, fields: ChatPatch) {
       pending = pending.then(async () => {
         updateList(await chatApi<Chat>(`/${id}`, "PATCH", fields));
@@ -58,7 +61,37 @@ export function createUI({ active, chats, keys, catalog, now }: UIInitial) {
       chats,
       catalog,
       now,
-      keys: Object.fromEntries(keys.map((key) => [key.providerId, key])),
+      keys: Object.fromEntries(providers.map((key) => [key.id, key])),
+      credits: Object.fromEntries(credits.map((credit) => [credit.provider, credit])),
+      refreshProviders: async () => {
+        const response = await fetch("/api/providers", { cache: "no-store" });
+        if (!response.ok) throw new Error("Daftar provider gagal dimuat.");
+        const providers: ProviderStatus[] = await response.json();
+        set({ catalog: providers, keys: Object.fromEntries(providers.map((key) => [key.id, key])) });
+      },
+      testProvider: async (providerId) => {
+        const response = await fetch(`/api/providers/${encodeURIComponent(providerId)}/test`, { method: "POST" });
+        if (!response.ok) throw new Error("Tes koneksi gagal.");
+        const { status, last4, message }: Pick<ProviderStatus, "status" | "last4"> & { message: string } = await response.json();
+        set((s) => ({ keys: {
+          ...s.keys, [providerId]: { ...s.keys[providerId], status, last4 },
+        } }));
+        void get().refreshProviders().catch(() => {});
+        return message;
+      },
+      refreshCredits: async () => {
+        const revision = ++creditRevision;
+        const response = await fetch("/api/credits", { cache: "no-store" });
+        if (!response.ok) throw new Error("Kuota gagal dimuat.");
+        const credits: CreditSummary[] = await response.json();
+        if (revision === creditRevision) {
+          set({ credits: Object.fromEntries(credits.map((credit) => [credit.provider, credit])) });
+        }
+      },
+      updateCredit: (credit) => {
+        creditRevision++;
+        set((s) => ({ credits: { ...s.credits, [credit.provider]: credit } }));
+      },
       toggleInspector: (wide: boolean) => set((s: UIState) =>
         wide ? { inspectorOpen: !s.inspectorOpen } : { inspectorDrawerOpen: !s.inspectorDrawerOpen },
       ),
@@ -135,7 +168,12 @@ type UIState = {
   chats: Chat[];
   catalog: PublicProvider[];
   now: number;
-  keys: Record<string, ProviderKeyInfo>;
+  keys: Record<string, ProviderStatus>;
+  credits: Record<string, CreditSummary>;
+  refreshProviders: () => Promise<void>;
+  testProvider: (providerId: string) => Promise<string>;
+  refreshCredits: () => Promise<void>;
+  updateCredit: (credit: CreditSummary) => void;
   toggleInspector: (wide: boolean) => void;
   openInspector: (wide: boolean) => void;
   setInspectorDrawerOpen: (open: boolean) => void;

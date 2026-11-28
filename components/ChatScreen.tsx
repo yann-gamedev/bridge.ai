@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppShell } from "@/components/AppShell";
 import { getChat, getChatHistory, listMessages } from "@/lib/server/chats";
-import { getAllKeyInfo, getProviderCatalog } from "@/lib/server/env";
+import { getProviderStatuses } from "@/lib/server/env";
+import { listCredits } from "@/lib/server/credits";
 
 export async function ChatScreen({ params }: { params?: Promise<{ id: string }> }) {
   await connection();
@@ -15,7 +16,7 @@ export async function ChatScreen({ params }: { params?: Promise<{ id: string }> 
     active={active}
     {...getChatHistory()}
     initialMessages={id ? listMessages(id) : []}
-    keys={getAllKeyInfo()}
-    catalog={await getProviderCatalog()}
+    providers={await getProviderStatuses()}
+    credits={listCredits()}
   />;
 }

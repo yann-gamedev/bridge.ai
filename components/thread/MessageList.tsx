@@ -1,5 +1,6 @@
 "use client";
 
+import { NoKeys } from "@/components/empty/NoKeys";
 import { messageText } from "@/lib/chat";
 import { useUI } from "@/stores/ui";
 import { AssistantMessage } from "./AssistantMessage";
@@ -20,6 +21,9 @@ export function MessageList() {
   const setDraft = useUI((s) => s.setDraft);
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
+
+  const noKeys = useUI((s) => Object.values(s.keys).every((key) => key.status === "missing"));
+  if (!messages.length && noKeys) return <NoKeys />;
 
   const last = messages.at(-1);
   const streamingId = status === "streaming" && last?.role === "assistant" ? last.id : null;

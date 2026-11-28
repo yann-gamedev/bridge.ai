@@ -22,8 +22,10 @@ function Section({ title, id, children }: { title: string; id: string; children:
   );
 }
 
-const keyStatusLabel = { missing: "Tidak ada", configured: "Tersimpan", rejected: "Ditolak" } as const;
-const keyDot = { missing: "bg-border-input", configured: "bg-success", rejected: "bg-danger" } as const;
+const keyStatusLabel = { missing: "Tidak ada", configured: "Tersimpan",
+  valid: "Valid", rejected: "Ditolak" } as const;
+const keyDot = { missing: "bg-border-input", configured: "bg-success",
+  valid: "bg-success", rejected: "bg-danger" } as const;
 
 export function Inspector({ onClose }: { onClose: () => void }) {
   const providerId = useUI((s) => s.providerId);

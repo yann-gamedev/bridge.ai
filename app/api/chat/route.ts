@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { messages as messageRows } from "@/lib/db/schema";
 import { getChat, saveAssistantMessage, saveUserMessage } from "@/lib/server/chats";
 import { getDb } from "@/lib/server/db";
-import { getProviderCatalog } from "@/lib/server/env";
+import { getProviderCatalog, setKeyTestStatus } from "@/lib/server/env";
 import { billedTokens } from "@/lib/usage";
 import { resolveModel } from "@/lib/server/providers";
 
@@ -108,6 +108,7 @@ export async function POST(req: Request) {
     onError: ({ error }) => {
       const c = classifyError(error);
       streamError = c.code;
+      if (c.status === 401) setKeyTestStatus(providerId, "rejected");
       // Log hanya status, tanpa pesan mentah provider (bisa memuat potongan key).
       console.error(`[api/chat] ${providerId}/${modelId} gagal: ${c.code}${c.status ? ` (${c.status})` : ""}`);
     },

@@ -1,11 +1,12 @@
 "use client";
 
-import { Activity, KeyRound, Search, SquarePen } from "lucide-react";
+import { Activity, Search, SquarePen } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconButton } from "@/components/ui/IconButton";
 import { useUI } from "@/stores/ui";
 import { ChatList } from "./ChatList";
+import { SidebarFooter } from "./SidebarFooter";
 
 /** Isi sidebar; dipakai sebagai kolom (≥ 1024 px) dan drawer kiri (< 1024 px). */
 export function Sidebar({ searchId }: { searchId: string }) {
@@ -76,25 +77,5 @@ export function Sidebar({ searchId }: { searchId: string }) {
 
       <SidebarFooter />
     </div>
-  );
-}
-
-function SidebarFooter() {
-  const activeKeys = useUI((s) => Object.values(s.keys).filter((k) => k.status === "configured").length);
-
-  return (
-    <footer className="flex shrink-0 flex-col gap-1 border-t border-separator px-2 pt-2 pb-3">
-      <button
-        type="button"
-        className="flex min-h-[34px] items-center gap-2.5 rounded-item px-2.5 text-item text-text hover:bg-hover max-sm:min-h-11"
-      >
-        <KeyRound size={16} strokeWidth={1.8} aria-hidden className="text-secondary" />
-        <span className="flex-1 text-left">API Keys</span>
-        <span className="rounded-pill bg-success-bg px-2 py-0.5 text-caption font-semibold text-success-text">
-          {activeKeys} aktif
-        </span>
-      </button>
-
-    </footer>
   );
 }
