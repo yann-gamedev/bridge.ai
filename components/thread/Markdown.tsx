@@ -8,7 +8,7 @@ import { CodeBlock } from "./CodeBlock";
 const components: Components = {
   p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
   a: ({ children, href }) => (
-    <a href={href} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">
+    <a href={href} target="_blank" rel="noreferrer" className="text-link underline underline-offset-2">
       {children}
     </a>
   ),
@@ -23,7 +23,7 @@ const components: Components = {
   ),
   hr: () => <hr className="my-4 border-separator-soft" />,
   table: ({ children }) => (
-    <div className="my-3 overflow-x-auto rounded-card border border-separator">
+    <div role="group" aria-label="Tabel" tabIndex={0} className="my-3 overflow-x-auto rounded-card border border-separator">
       <table className="w-full border-collapse text-item font-normal">{children}</table>
     </div>
   ),
@@ -32,7 +32,7 @@ const components: Components = {
   ),
   td: ({ children }) => <td className="border-b border-separator-soft px-3 py-2 align-top">{children}</td>,
   code: ({ children }) => (
-    <code className="rounded-btn bg-fill-tertiary px-1 py-0.5 font-mono text-code">{children}</code>
+    <code className="rounded-btn bg-fill-tertiary px-1 py-0.5 font-mono text-code text-text">{children}</code>
   ),
   pre: ({ children }) => {
     const child = isValidElement(children)

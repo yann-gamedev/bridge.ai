@@ -1,10 +1,11 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Slider } from "@/components/ui/Slider";
 import { useBridgeChat } from "@/components/thread/ChatProvider";
+import { useExportChat } from "@/components/thread/useExportChat";
 import { findModel } from "@/config/models";
 import { LIMITS } from "@/lib/chat-request";
 import { formatCompact } from "@/lib/format";
@@ -27,13 +28,15 @@ const keyStatusLabel = { missing: "Tidak ada", configured: "Tersimpan",
 const keyDot = { missing: "bg-border-input", configured: "bg-success",
   valid: "bg-success", rejected: "bg-danger" } as const;
 
-export function Inspector({ onClose }: { onClose: () => void }) {
+/** `idPrefix` membedakan kolom dan drawer, yang bisa sama-sama ada di DOM. */
+export function Inspector({ onClose, idPrefix = "" }: { onClose: () => void; idPrefix?: string }) {
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
   const temperature = useUI((s) => s.temperature);
   const maxTokens = useUI((s) => s.maxTokens);
   const systemPrompt = useUI((s) => s.systemPrompt);
   const { messages } = useBridgeChat();
+  const exportChat = useExportChat();
   const { setTemperature, setMaxTokens, setSystemPrompt, saveSettings, flushSettings } = useUIStore().getState();
   const catalog = useUI((s) => s.catalog);
   const { provider, model } = findModel(providerId, modelId, catalog);
@@ -47,7 +50,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
 
   return (
     <aside
-      id="inspector"
+      id={`${idPrefix}inspector`}
       aria-label="Inspector"
       className="flex h-full w-[var(--inspector-w)] flex-col bg-inspector"
     >
@@ -59,7 +62,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto px-5 py-5">
-        <Section title="Provider & model" id="insp-model">
+        <Section title="Provider & model" id={`${idPrefix}insp-model`}>
           <dl className="divide-y divide-separator-soft rounded-card border border-separator bg-bg text-item">
             <Row label="Provider">{provider?.name}</Row>
             <Row label="Model">
@@ -81,7 +84,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
           </dl>
         </Section>
 
-        <Section title="Parameter" id="insp-params">
+        <Section title="Parameter" id={`${idPrefix}insp-params`}>
           <Slider
             label="Temperature"
             value={temperature}
@@ -104,10 +107,10 @@ export function Inspector({ onClose }: { onClose: () => void }) {
           />
         </Section>
 
-        <Section title="System prompt" id="insp-system">
+        <Section title="System prompt" id={`${idPrefix}insp-system`}>
           <textarea
-            id="system-prompt"
-            aria-labelledby="insp-system"
+            id={`${idPrefix}system-prompt`}
+            aria-labelledby={`${idPrefix}insp-system`}
             rows={4}
             value={systemPrompt}
             maxLength={LIMITS.systemPrompt}
@@ -118,7 +121,7 @@ export function Inspector({ onClose }: { onClose: () => void }) {
           />
         </Section>
 
-        <Section title="Pemakaian chat ini" id="insp-usage">
+        <Section title="Pemakaian chat ini" id={`${idPrefix}insp-usage`}>
           <div className="grid grid-cols-2 gap-2">
             <Stat label="Input" value={formatCompact(input)} />
             <Stat label="Output" value={formatCompact(output)} />
@@ -130,6 +133,16 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             <ContextBar used={contextUsed} total={model.contextWindow} />
           )}
         </Section>
+
+        <button
+          type="button"
+          onClick={exportChat}
+          disabled={!messages.length}
+          className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-2 rounded-item border border-separator bg-bg px-3 text-item text-text hover:bg-hover disabled:opacity-30 max-sm:min-h-11"
+        >
+          <Download size={15} strokeWidth={1.8} aria-hidden />
+          Ekspor Markdown
+        </button>
       </div>
     </aside>
   );

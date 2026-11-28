@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Fallback untuk Windows/Linux; di macOS font sistem (SF) dipakai lebih dulu.
@@ -22,7 +23,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className={`${inter.variable} ${jetbrainsMono.variable} h-full`}>
+    // Script tema menambah class .dark sebelum hidrasi.
+    <html lang="id" className={`${inter.variable} ${jetbrainsMono.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-bg font-sans text-text">{children}</body>
     </html>
   );

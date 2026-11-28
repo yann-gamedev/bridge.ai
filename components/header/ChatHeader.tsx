@@ -1,7 +1,9 @@
 "use client";
 
-import { Menu, PanelRight } from "lucide-react";
+import { Download, Menu, PanelRight } from "lucide-react";
 import { useState } from "react";
+import { useBridgeChat } from "@/components/thread/ChatProvider";
+import { useExportChat } from "@/components/thread/useExportChat";
 import { IconButton } from "@/components/ui/IconButton";
 import { useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
 import { useActiveChat, useUI, useUIStore } from "@/stores/ui";
@@ -11,6 +13,8 @@ import { ProviderSegmented } from "./ProviderSegmented";
 
 export function ChatHeader() {
   const chat = useActiveChat();
+  const { messages } = useBridgeChat();
+  const exportChat = useExportChat();
   const wide = useMediaQuery(WIDE);
   const inspectorShown = useUI((s) => (wide ? s.inspectorOpen : s.inspectorDrawerOpen));
   const sidebarDrawerOpen = useUI((s) => s.sidebarDrawerOpen);
@@ -27,7 +31,7 @@ export function ChatHeader() {
         >
           <Menu size={18} strokeWidth={1.8} aria-hidden />
         </IconButton>
-        {chat && <ChatTitle key={chat.id} id={chat.id} title={chat.title} />}
+        {chat ? <ChatTitle key={chat.id} id={chat.id} title={chat.title} /> : <h1 className="sr-only">Chat baru</h1>}
       </div>
 
       <div className="min-w-0 max-sm:hidden">
@@ -37,13 +41,16 @@ export function ChatHeader() {
         <ModelMenu />
       </div>
 
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex items-center justify-end gap-1">
         <ChatUsage />
+        <IconButton label="Ekspor Markdown" className="max-sm:hidden" disabled={!messages.length} onClick={exportChat}>
+          <Download size={17} strokeWidth={1.8} aria-hidden />
+        </IconButton>
         <IconButton
           label={inspectorShown ? "Tutup inspector" : "Buka inspector"}
           active={inspectorShown}
           aria-expanded={inspectorShown}
-          aria-controls="inspector"
+          aria-controls={wide ? "inspector" : inspectorShown ? "drawer-inspector" : undefined}
           onClick={() => toggleInspector(wide)}
         >
           <PanelRight size={18} strokeWidth={1.8} aria-hidden />
@@ -63,27 +70,37 @@ function ChatTitle({ id, title }: { id: string; title: string }) {
         autoFocus
         aria-label="Nama chat"
         defaultValue={title}
-        className="h-[34px] w-full min-w-0 rounded-item border border-border-input bg-bg px-2 text-title text-text outline-none focus:border-accent"
+        className="h-[34px] max-sm:h-11 w-full min-w-0 rounded-item border border-border-input bg-bg px-2 text-title text-text outline-none focus:border-accent"
         onBlur={(e) => {
           const v = e.currentTarget.value.trim();
           if (v) renameChat(id, v);
           setEditing(false);
         }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") setEditing(false);
+          if (e.key === "Escape") {
+            // Esc membatalkan ganti nama, bukan menghentikan streaming.
+            e.preventDefault();
+            setEditing(false);
+          }
         }}
       />
     );
   }
 
   return (
-    <h1
-      className="truncate px-1 text-title text-text"
-      title="Klik dua kali untuk ganti nama"
-      onDoubleClick={() => setEditing(true)}
-    >
-      {title}
+    <h1 className="min-w-0 text-title text-text">
+      <button
+        type="button"
+        title="Klik dua kali untuk ganti nama"
+        className="block min-h-[34px] max-w-full truncate rounded-item px-1 text-left max-sm:min-h-11"
+        onDoubleClick={() => setEditing(true)}
+        // detail 0 = Enter/Spasi: keyboard tidak punya klik dua kali.
+        onClick={(e) => { if (e.detail === 0) setEditing(true); }}
+      >
+        {title}<span className="sr-only">, ganti nama</span>
+      </button>
     </h1>
   );
 }

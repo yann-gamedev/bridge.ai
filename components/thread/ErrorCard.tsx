@@ -42,7 +42,7 @@ export function ErrorCard({
         type="button"
         onClick={onRetry}
         disabled={disabled}
-        className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-btn px-2 text-meta font-medium text-link hover:bg-hover disabled:opacity-30 max-sm:min-h-11"
+        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-btn px-2 text-meta font-medium text-link hover:bg-hover disabled:opacity-30 max-sm:min-h-11"
       >
         <RotateCcw size={13} strokeWidth={2} aria-hidden />
         Coba lagi

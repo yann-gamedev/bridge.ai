@@ -36,12 +36,12 @@ export function CodeBlock({ code, language }: { code: string; language?: string 
 
   return (
     <figure className="my-3 overflow-hidden rounded-card border border-separator bg-sidebar">
-      <figcaption className="flex h-9 items-center justify-between border-b border-separator px-3">
+      <figcaption className="flex min-h-9 items-center justify-between border-b border-separator pr-1.5 pl-3">
         <span className="font-mono text-caption text-secondary">{language ?? "teks"}</span>
         <button
           type="button"
           onClick={() => copy(code)}
-          className="inline-flex min-h-7 items-center gap-1 rounded-btn px-1.5 text-meta font-medium text-link hover:bg-hover"
+          className="inline-flex min-h-[34px] items-center gap-1 rounded-btn px-1.5 max-sm:min-h-11 text-meta font-medium text-link hover:bg-hover"
         >
           {copied ? (
             <Check size={13} strokeWidth={2} aria-hidden />
@@ -52,7 +52,8 @@ export function CodeBlock({ code, language }: { code: string; language?: string 
           <span className="sr-only"> kode {language}</span>
         </button>
       </figcaption>
-      <pre className="overflow-x-auto px-4 py-3 text-code text-text">
+      {/* Bisa difokus supaya kode panjang dapat digulir lewat keyboard. */}
+      <pre role="group" aria-label={`Kode ${language ?? "teks"}`} tabIndex={0} className="overflow-x-auto px-4 py-3 text-code text-text">
         <code>
           {lines
             ? lines.map((line, i) => (

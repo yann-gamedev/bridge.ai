@@ -73,6 +73,8 @@ export function createUI({ active, chats, providers, credits, now, monthlyUsage 
       inspectorDrawerOpen: false,
       sidebarDrawerOpen: false,
       draft: "",
+      editingMessageId: null,
+      creatingChat: false,
       chatError: "",
       chats,
       catalog,
@@ -140,6 +142,19 @@ export function createUI({ active, chats, providers, credits, now, monthlyUsage 
       },
       flushSettings,
       setDraft: (draft: string) => set({ draft }),
+      setEditingMessageId: (editingMessageId: string | null) => set({ editingMessageId }),
+      newChat: async () => {
+        if (get().creatingChat) return null;
+        set({ creatingChat: true, chatError: "" });
+        try {
+          return await get().createChat();
+        } catch {
+          set({ chatError: "Chat baru gagal dibuat." });
+          return null;
+        } finally {
+          set({ creatingChat: false });
+        }
+      },
       saveSettings: (fields: ChatSettings) => {
         const id = get().activeChatId;
         if (id) return patch(id, fields);
@@ -198,6 +213,9 @@ type UIState = {
   inspectorDrawerOpen: boolean;
   sidebarDrawerOpen: boolean;
   draft: string;
+  /** Pesan user yang sedang diedit di thread. */
+  editingMessageId: string | null;
+  creatingChat: boolean;
   chatError: string;
   chats: Chat[];
   catalog: PublicProvider[];
@@ -220,6 +238,9 @@ type UIState = {
   setSystemPrompt: (systemPrompt: string) => void;
   flushSettings: () => Promise<void>;
   setDraft: (draft: string) => void;
+  setEditingMessageId: (id: string | null) => void;
+  /** ID chat baru, atau null bila gagal atau sedang dibuat. */
+  newChat: () => Promise<string | null>;
   saveSettings: (fields: ChatSettings) => void;
   renameChat: (id: string, title: string) => void;
   togglePin: (id: string, pinned: boolean) => void;

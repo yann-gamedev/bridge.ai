@@ -27,7 +27,7 @@ export function NoKeys() {
       <pre className="max-w-full overflow-x-auto rounded-item bg-fill-tertiary p-3 text-left text-meta">
         <code>{"CUSTOM_TOKENFLOW_API_KEY=sk-tf-...\nCUSTOM_TOKENFLOW_BASE_URL=https://api.tokenflow.id/v1"}</code>
       </pre>
-      <button type="button" onClick={() => void check()} disabled={checking} className="min-h-9 rounded-item border border-separator px-3 text-item hover:bg-hover disabled:opacity-50">
+      <button type="button" onClick={() => void check()} disabled={checking} className="min-h-9 max-sm:min-h-11 rounded-item border border-separator px-3 text-item hover:bg-hover disabled:opacity-50">
         {checking ? "Memeriksa…" : "Cek ulang"}
       </button>
       <p role="status" className="text-meta text-secondary">{message}</p>

@@ -29,15 +29,18 @@ Dokumen ini adalah acuan visual dan interaksi. Semua komponen harus mengikuti to
 | `--separator` | `#E5E5EA` | Border kartu, sidebar |
 | `--separator-soft` | `#F0F0F2` | Border header, baris dalam kartu |
 | `--border-input` | `#D2D2D7` | Border composer |
-| `--accent` | `#0071E3` | Bubble user, slider, toggle aktif |
-| `--link` | `#0066CC` | Link, tombol teks ("Salin") |
+| `--accent` | `#0071E3` | Slider, progress, indikator aktif, border fokus (bukan warna teks) |
+| `--bubble` | `#0071E3` | Bubble user, bg di balik `--text-on-accent` |
+| `--link` | `#0066CC` | Link, tombol teks ("Salin"), ikon/chip aktif |
 | `--success` | `#34C759` | Dot status key valid |
 | `--success-text` / `--success-bg` | `#1E7E34` / `#E3F5E8` | Badge "3 aktif" |
 | `--danger` | `#D70015` | Error, key invalid |
 | `--warning` | `#B25000` | Mendekati batas budget |
 | `--overlay` | `rgba(0,0,0,.2)` | Latar di belakang drawer |
 
-**Dark mode** (fase polish): `--bg #1C1C1E`, `--bg-sidebar #2C2C2E`, `--text #F5F5F7`, `--text-secondary #98989D`, `--separator #38383A`, `--accent #0A84FF`.
+**Dark mode** (class `.dark` di `<html>`; pilihan Sistem / Terang / Gelap di footer sidebar): `--bg #1C1C1E`, `--bg-sidebar #2C2C2E`, `--text #F5F5F7`, `--text-secondary #98989D`, `--separator #38383A`, `--accent #0A84FF`, `--bg-inspector #242426`, `--text-segment-off #D1D1D6`, `--separator-soft #2C2C2E`, `--border-input #48484A`, `--bubble #0A6AD6`, `--link #64ACFF`, `--success #30D158`, `--success-text #63DD82`, `--success-bg #1D3A26`, `--danger #FF7A73`, `--warning #FFB340`. Nilai rgba (`--fill-tertiary`, `--hover`, `--selected`, `--overlay`, focus ring) ada di `app/globals.css`.
+
+Teks `--text-secondary` hanya dipakai di atas `--bg`, `--bg-sidebar`, `--bg-inspector`, atau `--hover` di atas `--bg`. Di atas `--fill-tertiary`, `--selected`, dan `--hover` sidebar pakai `--text-segment-off` (kontras diuji `tests/contrast.test.ts`).
 
 ### Tipografi
 
@@ -66,7 +69,7 @@ Inter dan JetBrains Mono dimuat sebagai fallback (Windows/Linux), lewat `next/fo
 - Radius: `7` (tombol kecil, segmen), `8–9` (item list, search), `12` (kartu, blok kode), `20` (bubble), `22` (composer), `6` (sudut ekor bubble user), `16` (modal), `99` (pill, badge), `50%` (avatar, tombol bulat).
 - Bayangan: hanya dua. Composer `0 4px 24px rgba(0,0,0,.06)`, segmen aktif `0 1px 3px rgba(0,0,0,.12)`.
 - Focus ring: `outline: 3px solid rgba(0,113,227,.45); outline-offset: 2px`.
-- Implementasi: `app/globals.css`. Utility Tailwind: warna `bg-/text-/border-` + `bg`, `sidebar`, `inspector`, `fill-tertiary`, `hover`, `selected`, `text`, `secondary`, `segment-off`, `on-accent`, `separator`, `separator-soft`, `border-input`, `accent`, `link`, `success`, `success-text`, `success-bg`, `danger`, `warning`, `overlay`; radius `rounded-btn/item/search/card/modal/bubble/bubble-tail/composer/pill/round`; bayangan `shadow-composer/segment`; teks `text-title/body/body-user/item/label/meta/caption/stat/code`. Palet, radius, bayangan, dan ukuran teks bawaan Tailwind dimatikan.
+- Implementasi: `app/globals.css`. Utility Tailwind: warna `bg-/text-/border-` + `bg`, `sidebar`, `inspector`, `fill-tertiary`, `hover`, `selected`, `text`, `secondary`, `segment-off`, `on-accent`, `separator`, `separator-soft`, `border-input`, `accent`, `bubble`, `link`, `success`, `success-text`, `success-bg`, `danger`, `warning`, `overlay`; radius `rounded-btn/item/search/card/modal/bubble/bubble-tail/composer/pill/round`; bayangan `shadow-composer/segment`; teks `text-title/body/body-user/item/label/meta/caption/stat/code`. Palet, radius, bayangan, dan ukuran teks bawaan Tailwind dimatikan.
 
 ### Ikon
 
@@ -110,7 +113,7 @@ Ikon garis (stroke 1.8–2, linecap round), 14–18 px. Gunakan **Lucide** (`luc
 - Kanan: `{token} tok · ${biaya}` (mono 12 px) + tombol toggle inspector (aktif = ikon biru, bg biru 10%).
 
 ### Pesan
-- **User:** bubble kanan, `--accent`, teks putih, radius `20 20 6 20`, max-width 72%.
+- **User:** bubble kanan, `--bubble`, teks putih, radius `20 20 6 20`, max-width 72%.
 - **Asisten:** tanpa bubble. Avatar 28 px kiri, nama model (12 px 600 secondary), isi markdown, lalu action bar: Salin, Ulangi dengan model lain, Edit (pesan user), dan meta `412 tok · 1,8 dtk`.
 - **Blok kode:** bg `--bg-sidebar`, border, radius 12, header bahasa + tombol "Salin", syntax highlight tema terang yang kalem.
 - **Streaming:** kursor caret berkedip di akhir teks. Tombol kirim berubah jadi tombol **Stop** (kotak).

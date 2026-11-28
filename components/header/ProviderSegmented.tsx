@@ -49,7 +49,7 @@ export function ProviderSegmented() {
               aria-checked={active}
               tabIndex={active ? 0 : -1}
               onClick={() => { if (!active) selectModel(p.id, p.models[0].id); }}
-              className={`h-[30px] rounded-btn pr-1.5 pl-3 text-item ${active ? "text-text" : "pr-3 text-segment-off hover:text-text"}`}
+              className={`h-[34px] rounded-btn pr-1.5 pl-3 text-item ${active ? "text-text" : "pr-3 text-segment-off hover:text-text"}`}
             >
               {p.name}<ProviderQuota providerId={p.id} />
             </button>
@@ -59,7 +59,7 @@ export function ProviderSegmented() {
                   <button
                     type="button"
                     aria-label={`Pilih model ${p.name}`}
-                    className="mr-0.5 inline-flex h-[26px] w-6 items-center justify-center rounded-btn text-secondary hover:bg-hover hover:text-text"
+                    className="inline-flex size-[34px] items-center justify-center rounded-btn text-segment-off hover:bg-hover hover:text-text"
                   >
                     <ChevronDown size={14} strokeWidth={2} aria-hidden />
                   </button>

@@ -1,7 +1,7 @@
 "use client";
 
+import { NewChat } from "@/components/empty/NewChat";
 import { NoKeys } from "@/components/empty/NoKeys";
-import { messageText } from "@/lib/chat";
 import { useUI } from "@/stores/ui";
 import { AssistantMessage } from "./AssistantMessage";
 import { useBridgeChat } from "./ChatProvider";
@@ -9,16 +9,8 @@ import { ErrorCard } from "./ErrorCard";
 import { StreamingCaret } from "./StreamingCaret";
 import { UserMessage } from "./UserMessage";
 
-const examples = [
-  "Jelaskan konsep ini dengan contoh sederhana",
-  "Ringkas teks berikut jadi 5 poin",
-  "Tinjau kode ini dan cari bug",
-  "Bantu tulis email yang sopan",
-];
-
 export function MessageList() {
   const { messages, status, error, busy, regenerate, setMessages, clearError, confirmQuota } = useBridgeChat();
-  const setDraft = useUI((s) => s.setDraft);
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
 
@@ -48,37 +40,15 @@ export function MessageList() {
     ]);
   }
 
-  if (!messages.length) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center">
-        <h2 className="text-title">Mau bahas apa?</h2>
-        <ul className="flex max-w-[520px] flex-wrap justify-center gap-2">
-          {examples.map((e) => (
-            <li key={e}>
-              <button
-                type="button"
-                onClick={() => setDraft(e)}
-                className="min-h-[34px] rounded-pill border border-separator px-3 text-item text-text hover:bg-hover"
-              >
-                {e}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
+  if (!messages.length) return <NewChat />;
 
   return (
     <section aria-label="Percakapan" className="mx-auto w-full max-w-[var(--thread-max-w)] px-6 pt-8 pb-6 max-sm:px-4">
-      <ol role="log" aria-live="polite" aria-relevant="additions text" className="flex flex-col gap-7">
+      <div role="log" aria-live="polite" aria-relevant="additions text">
+      <ol className="flex flex-col gap-7">
         {messages.map((m) =>
           m.role === "user" ? (
-            <UserMessage
-              key={m.id}
-              content={messageText(m)}
-              files={m.parts.flatMap((p) => (p.type === "file" ? [p.filename ?? "gambar"] : []))}
-            />
+            <UserMessage key={m.id} message={m} />
           ) : m.role === "assistant" ? (
             <AssistantMessage
               key={m.id}
@@ -100,6 +70,7 @@ export function MessageList() {
           </li>
         )}
       </ol>
+      </div>
       <p role="status" className="sr-only">
         {busy ? "Model sedang menulis balasan. Tekan Escape untuk berhenti." : ""}
       </p>

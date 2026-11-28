@@ -49,7 +49,7 @@ export function ModelMenu({ trigger, onSelect }: {
           >
             <span className="truncate">{provider?.name ?? providerId}</span>
             <ProviderQuota providerId={providerId} />
-            <ChevronDown size={14} strokeWidth={2} aria-hidden className="shrink-0 text-secondary" />
+            <ChevronDown size={14} strokeWidth={2} aria-hidden className="shrink-0 text-segment-off" />
           </button>
         )}
       </DropdownTrigger>
