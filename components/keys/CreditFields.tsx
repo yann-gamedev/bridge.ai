@@ -5,7 +5,7 @@ import type { CreditSummary } from "@/lib/credits";
 import { formatCompact } from "@/lib/format";
 import { useUI } from "@/stores/ui";
 
-const inputStyle = "min-h-9 w-full min-w-0 rounded-item border border-separator bg-bg px-2 text-item text-text";
+const inputStyle = "min-h-9 max-sm:min-h-11 w-full min-w-0 rounded-item border border-separator bg-bg px-2 text-item text-text";
 
 export function CreditFields({ provider, providerName }: { provider: string; providerName: string }) {
   const credit = useUI((s) => s.credits[provider]);
@@ -63,7 +63,7 @@ export function CreditFields({ provider, providerName }: { provider: string; pro
           </label>
           <div className="flex items-center justify-between gap-2 sm:col-span-3">
             <span id={`expiry-hint-${provider}`} className="text-meta text-secondary">Kosongkan untuk masa aktif 28 hari.</span>
-            <button className="min-h-9 rounded-item border border-separator px-3 text-item hover:bg-hover disabled:opacity-50" type="submit">
+            <button className="min-h-9 max-sm:min-h-11 rounded-item border border-separator px-3 text-item hover:bg-hover disabled:opacity-50" type="submit">
               {saving ? "Menyimpan…" : "Simpan"}
             </button>
           </div>

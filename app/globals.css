@@ -26,6 +26,7 @@
   --separator-soft: #f0f0f2;
   --border-input: #d2d2d7;
   --accent: #0071e3;
+  --bubble: #0071e3;
   --link: #0066cc;
   --success: #34c759;
   --success-text: #1e7e34;
@@ -36,15 +37,16 @@
 
   /*
    * Syntax highlight (Shiki, tema "bridge" via createCssVariablesTheme).
-   * Tema terang yang kalem: hanya memetakan token warna di atas, tanpa nilai baru.
+   * Hanya memetakan token warna di atas. Class .dark ada di <html> (elemen yang sama dengan
+   * :root), jadi nilai --shiki-* ikut berganti di dark mode tanpa override sendiri.
    */
   --shiki-foreground: var(--text);
   --shiki-background: var(--bg-sidebar);
-  --shiki-token-keyword: var(--accent);
+  --shiki-token-keyword: var(--link);
   --shiki-token-string: var(--success-text);
   --shiki-token-string-expression: var(--success-text);
   --shiki-token-constant: var(--warning);
-  --shiki-token-function: var(--link);
+  --shiki-token-function: var(--text);
   --shiki-token-parameter: var(--text-segment-off);
   --shiki-token-comment: var(--text-secondary);
   --shiki-token-punctuation: var(--text-secondary);
@@ -86,7 +88,7 @@
   --duration-message: 120ms;
 }
 
-/* Dark mode (fase polish, M6). Disiapkan, belum dipakai: aktif hanya lewat class .dark. */
+/* Dark mode: class .dark di <html>, dipasang lib/theme.ts (sistem / terang / gelap). */
 .dark {
   color-scheme: dark;
   --bg: #1c1c1e;
@@ -95,6 +97,24 @@
   --text-secondary: #98989d;
   --separator: #38383a;
   --accent: #0a84ff;
+
+  --bg-inspector: #242426;
+  --fill-tertiary: rgba(118, 118, 128, 0.24);
+  --hover: rgba(255, 255, 255, 0.06);
+  --selected: rgba(255, 255, 255, 0.1);
+  --text-segment-off: #d1d1d6;
+  --text-on-accent: #ffffff;
+  --separator-soft: #2c2c2e;
+  --border-input: #48484a;
+  --bubble: #0a6ad6;
+  --link: #64acff;
+  --success: #30d158;
+  --success-text: #63dd82;
+  --success-bg: #1d3a26;
+  --danger: #ff7a73;
+  --warning: #ffb340;
+  --overlay: rgba(0, 0, 0, 0.5);
+  --focus-ring: rgba(10, 132, 255, 0.7);
 }
 
 /*
@@ -119,6 +139,7 @@
   --color-separator-soft: var(--separator-soft);
   --color-border-input: var(--border-input);
   --color-accent: var(--accent);
+  --color-bubble: var(--bubble);
   --color-link: var(--link);
   --color-success: var(--success);
   --color-success-text: var(--success-text);
@@ -185,6 +206,8 @@
   --animate-drawer-out-left: drawer-out-left 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-drawer-in-right: drawer-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-drawer-out-right: drawer-out-right 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-modal-in: modal-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-modal-out: modal-out 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-message-in: fade-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-caret: caret 1s steps(1) infinite;
 
@@ -196,6 +219,18 @@
   @keyframes fade-out {
     to {
       opacity: 0;
+    }
+  }
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes modal-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px);
     }
   }
   @keyframes drawer-in-left {
@@ -257,8 +292,10 @@
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { defaultModel, defaultProvider } from "@/config/models";
-import { messageText, type BridgeUIMessage } from "@/lib/chat";
+import { messageText, withText, type BridgeUIMessage } from "@/lib/chat";
 import { chats, messages } from "@/lib/db/schema";
 import { chatTitle, NEW_CHAT_TITLE } from "@/lib/title";
 import { getDb } from "./db";
@@ -84,6 +84,26 @@ export function saveUserMessage(chatId: string, message: BridgeUIMessage) {
     }
     tx.update(chats).set({ updatedAt: now }).where(eq(chats.id, chatId)).run();
     return true;
+  });
+}
+
+/**
+ * Ganti teks pesan user dan hapus semua pesan setelahnya, dalam satu transaksi.
+ * null = pesan user itu tidak ada di chat ini; "empty" = isi jadi kosong.
+ */
+export function editUserMessage(chatId: string, messageId: string, text: string) {
+  return getDb().transaction((tx) => {
+    const target = and(eq(messages.chatId, chatId), eq(messages.id, messageId));
+    const row = tx.select({ rowid: sql<number>`rowid`, role: messages.role, parts: messages.parts })
+      .from(messages).where(target).get();
+    if (row?.role !== "user") return null;
+    const parts = withText(row.parts, text);
+    if (!parts.length) return "empty" as const;
+
+    tx.update(messages).set({ content: text, parts }).where(target).run();
+    tx.delete(messages).where(and(eq(messages.chatId, chatId), gt(sql`rowid`, row.rowid))).run();
+    tx.update(chats).set({ updatedAt: new Date().toISOString() }).where(eq(chats.id, chatId)).run();
+    return { id: messageId, role: "user" as const, parts };
   });
 }
 

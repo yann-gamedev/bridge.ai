@@ -11,9 +11,9 @@ export function DropdownRadioGroup(props: React.ComponentProps<typeof DM.RadioGr
 }
 
 const content =
-  "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 max-w-[min(28rem,90vw)] overflow-y-auto rounded-card border border-separator bg-bg p-1 shadow-composer data-[state=open]:animate-fade-in";
+  "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 max-w-[min(28rem,90vw)] overflow-y-auto rounded-card border border-separator bg-bg p-1 shadow-composer data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in";
 const item =
-  "relative flex min-h-[34px] cursor-default items-center gap-2 rounded-item px-2.5 text-item text-text outline-none select-none data-[highlighted]:bg-hover data-[disabled]:opacity-30";
+  "relative flex min-h-[34px] max-sm:min-h-11 cursor-default items-center gap-2 rounded-item px-2.5 text-item text-text outline-none select-none data-[highlighted]:bg-hover data-[disabled]:opacity-30";
 
 export function DropdownContent({
   children,

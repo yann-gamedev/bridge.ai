@@ -82,7 +82,7 @@ export function AssistantMessage({
             {onRegenerate && (
               <ModelMenu onSelect={onRegenerate} trigger={
                 <button type="button" aria-label="Ulangi dengan model lain" title="Ulangi dengan model lain"
-                  className="inline-flex size-[34px] items-center justify-center rounded-btn hover:bg-hover max-sm:size-11">
+                  className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-btn hover:bg-hover max-sm:size-11">
                   <RefreshCw size={14} strokeWidth={1.8} aria-hidden />
                 </button>
               } />

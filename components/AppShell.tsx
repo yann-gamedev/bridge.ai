@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Composer } from "@/components/composer/Composer";
 import { ChatHeader } from "@/components/header/ChatHeader";
 import { Inspector } from "@/components/inspector/Inspector";
+import { LG, ShortcutHandler } from "@/components/ShortcutHandler";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { ChatProvider } from "@/components/thread/ChatProvider";
 import { MessageList } from "@/components/thread/MessageList";
 import { Drawer } from "@/components/ui/Drawer";
 import { TooltipProvider } from "@/components/ui/Tooltip";
-import { isWide, useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
+import { useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
 import type { BridgeUIMessage } from "@/lib/chat";
 import { createUI, UIContext, useUI, useUIStore, type UIInitial } from "@/stores/ui";
-
-const LG = "(min-width: 1024px)";
 
 /**
  * Layout tiga kolom (DESIGN.md §3):
@@ -36,7 +35,7 @@ function Shell({ chatId, initialMessages }: { chatId?: string; initialMessages: 
   const sidebarDrawerOpen = useUI((s) => s.sidebarDrawerOpen);
   const { setInspectorDrawerOpen, setSidebarDrawerOpen, toggleInspector } = store.getState();
 
-  useShortcuts();
+  const shell = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const { flushSettings } = store.getState();
     window.addEventListener("pagehide", flushSettings);
@@ -49,10 +48,11 @@ function Shell({ chatId, initialMessages }: { chatId?: string; initialMessages: 
   return (
     <TooltipProvider>
       <ChatProvider chatId={chatId} initialMessages={initialMessages}>
-      <div className="flex h-dvh overflow-hidden">
-        <div className="hidden shrink-0 border-r border-separator lg:flex">
+      <ShortcutHandler shell={shell} />
+      <div ref={shell} className="flex h-dvh overflow-hidden">
+        <aside aria-label="Sidebar" className="hidden shrink-0 border-r border-separator lg:flex">
           <Sidebar searchId="chat-search" />
-        </div>
+        </aside>
         <Drawer
           side="left"
           title="Sidebar"
@@ -72,46 +72,27 @@ function Shell({ chatId, initialMessages }: { chatId?: string; initialMessages: 
           </div>
         </main>
 
-        {inspectorOpen && (
-          <div className="hidden shrink-0 border-l border-separator xl:flex">
+        {/* Tetap ter-mount supaya buka/tutup bisa slide + fade (§6); inert saat tertutup. */}
+        <div
+          inert={!inspectorOpen}
+          className={`hidden shrink-0 overflow-hidden transition-[width,opacity,visibility] duration-200 ease-standard xl:flex ${
+            inspectorOpen ? "w-[var(--inspector-w)]" : "invisible w-0 opacity-0"
+          }`}
+        >
+          <div className="shrink-0 border-l border-separator">
             <Inspector onClose={() => toggleInspector(true)} />
           </div>
-        )}
+        </div>
         <Drawer
           side="right"
           title="Inspector"
           open={inspectorDrawerOpen && !wide}
           onOpenChange={setInspectorDrawerOpen}
         >
-          <Inspector onClose={() => setInspectorDrawerOpen(false)} />
+          <Inspector idPrefix="drawer-" onClose={() => setInspectorDrawerOpen(false)} />
         </Drawer>
       </div>
       </ChatProvider>
     </TooltipProvider>
   );
-}
-
-/** ⌘/Ctrl K: cari chat · ⌘/Ctrl .: toggle inspector. Shortcut lain menyusul di M6. */
-function useShortcuts() {
-  const store = useUIStore();
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      const key = e.key.toLowerCase();
-      if (key === "k") {
-        e.preventDefault();
-        if (window.matchMedia(LG).matches) {
-          document.getElementById("chat-search")?.focus();
-        } else {
-          store.getState().setSidebarDrawerOpen(true);
-          setTimeout(() => document.getElementById("chat-search-drawer")?.focus(), 50);
-        }
-      } else if (key === ".") {
-        e.preventDefault();
-        store.getState().toggleInspector(isWide());
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [store]);
 }

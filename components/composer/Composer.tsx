@@ -1,14 +1,20 @@
 "use client";
 
-import { ArrowUp, ImageIcon, Plus, ScrollText, Square, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import type { FileUIPart } from "ai";
+import { ArrowUp, FileText, ImageIcon, Plus, ScrollText, Square, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { useAutoGrow } from "@/hooks/useAutoGrow";
 import { isWide } from "@/hooks/useMediaQuery";
 import { useBridgeChat } from "@/components/thread/ChatProvider";
 import { findModel } from "@/config/models";
+import { ATTACHMENT_ACCEPT, bodySizeError, checkFiles, readAttachment, requestBytes } from "@/lib/attachments";
+import type { BridgeUIMessage } from "@/lib/chat";
 import { useUI, useUIStore } from "@/stores/ui";
 
-const MAX_ROWS = 10;
+function userParts(files: FileUIPart[], text: string): BridgeUIMessage["parts"] {
+  return [...files, ...(text ? [{ type: "text" as const, text }] : [])];
+}
 
 export function Composer() {
   const draft = useUI((s) => s.draft);
@@ -16,39 +22,52 @@ export function Composer() {
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
   const systemPromptActive = useUI((s) => s.systemPrompt.trim().length > 0);
-  const { openInspector } = useUIStore().getState();
+  const store = useUIStore();
+  const { openInspector, setEditingMessageId } = store.getState();
   const catalog = useUI((s) => s.catalog);
-  const { sendMessage, stop, busy, confirmQuota } = useBridgeChat();
-  const [files, setFiles] = useState<File[]>([]);
+  const { messages, sendMessage, stop, busy, confirmQuota } = useBridgeChat();
+  const [files, setFiles] = useState<FileUIPart[]>([]);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const { provider, model } = findModel(providerId, modelId, catalog);
-  const canSend = !busy && (draft.trim().length > 0 || files.length > 0);
+  const canSend = !busy && !reading && (draft.trim().length > 0 || files.length > 0);
+  useAutoGrow(textarea, draft);
 
-  // Auto-grow 1–10 baris.
-  useLayoutEffect(() => {
-    const el = textarea.current;
-    if (!el) return;
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
-    const max = lineHeight * MAX_ROWS;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, max)}px`;
-    el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
-  }, [draft]);
+  /** Ukuran body bila `parts` dikirim sekarang bersama riwayat chat. */
+  function bodyBytes(parts: BridgeUIMessage["parts"]) {
+    return requestBytes([...messages, { role: "user", parts }], store.getState().systemPrompt);
+  }
+
+  async function attach(picked: File[]) {
+    const { accepted, error } = checkFiles(picked, bodyBytes(userParts(files, draft.trim())));
+    setError(error ?? "");
+    if (!accepted.length) return;
+    setReading(true);
+    const results = await Promise.allSettled(accepted.map(readAttachment));
+    const read = results.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
+    setFiles((list) => [...list, ...read]);
+    if (read.length < results.length) setError("Sebagian file gagal dibaca. Coba lampirkan lagi.");
+    setReading(false);
+    textarea.current?.focus();
+  }
 
   function send() {
     if (!canSend) return;
-    const text = draft.trim();
+    if (files.length > 0 && !model?.vision) {
+      setError("Model ini tidak menerima gambar atau PDF. Hapus lampiran atau pilih model lain.");
+      return;
+    }
+    const parts = userParts(files, draft.trim());
+    const sizeError = bodySizeError(bodyBytes(parts));
+    setError(sizeError ?? "");
+    if (sizeError) return;
+
     confirmQuota(providerId, () => {
-      const options = { body: { providerId, modelId } };
-      if (files.length > 0 && model?.vision) {
-        const dt = new DataTransfer();
-        files.forEach((f) => dt.items.add(f));
-        void sendMessage({ text, files: dt.files }, options);
-      } else {
-        void sendMessage({ text }, options);
-      }
+      setEditingMessageId(null);
+      void sendMessage({ role: "user", parts }, { body: { providerId, modelId } });
       setDraft("");
       setFiles([]);
       textarea.current?.focus();
@@ -56,10 +75,14 @@ export function Composer() {
   }
 
   function openSystemPrompt() {
-    openInspector(isWide());
+    const wide = isWide();
+    openInspector(wide);
     // Tunggu inspector/drawer ter-render, lalu fokus ke textarea system prompt.
     requestAnimationFrame(() =>
-      setTimeout(() => document.getElementById("system-prompt")?.focus(), 50),
+      setTimeout(() => {
+        const root = wide ? textarea.current?.closest("main")?.parentElement : document;
+        root?.querySelector<HTMLElement>(wide ? "#system-prompt" : "#drawer-system-prompt")?.focus();
+      }, 50),
     );
   }
 
@@ -71,29 +94,37 @@ export function Composer() {
           e.preventDefault();
           send();
         }}
-        className="rounded-composer border border-border-input bg-bg px-4 pt-3 pb-2.5 shadow-composer"
+        className="rounded-composer border border-border-input bg-bg px-4 pt-3 pb-2.5 shadow-composer has-[textarea:focus-visible]:border-accent"
       >
         {files.length > 0 && (
           <ul aria-label="Lampiran" className="mb-2 flex flex-wrap gap-1.5">
-            {files.map((f, i) => (
-              <li
-                key={`${f.name}-${i}`}
-                className="flex h-7 items-center gap-1.5 rounded-pill bg-fill-tertiary pr-1 pl-2.5 text-meta text-text"
-              >
-                <ImageIcon size={13} strokeWidth={1.8} aria-hidden className="text-secondary" />
-                <span className="max-w-40 truncate">{f.name}</span>
-                <button
-                  type="button"
-                  aria-label={`Hapus lampiran ${f.name}`}
-                  onClick={() => setFiles((list) => list.filter((_, j) => j !== i))}
-                  className="inline-flex size-5 items-center justify-center rounded-round text-secondary hover:bg-hover hover:text-text"
+            {files.map((f, i) => {
+              const Icon = f.mediaType.startsWith("image/") ? ImageIcon : FileText;
+              return (
+                <li
+                  key={`${f.filename}-${i}`}
+                  className="flex min-h-[34px] items-center gap-1.5 rounded-pill bg-fill-tertiary pl-2.5 text-meta text-text"
                 >
-                  <X size={12} strokeWidth={2} aria-hidden />
-                </button>
-              </li>
-            ))}
+                  <Icon size={13} strokeWidth={1.8} aria-hidden className="text-segment-off" />
+                  <span className="max-w-40 truncate">{f.filename}</span>
+                  <button
+                    type="button"
+                    aria-label={`Hapus lampiran ${f.filename}`}
+                    onClick={() => {
+                      setFiles((list) => list.filter((_, j) => j !== i));
+                      setError("");
+                      textarea.current?.focus();
+                    }}
+                    className="inline-flex size-[34px] items-center justify-center rounded-round text-segment-off hover:bg-hover hover:text-text max-sm:size-11"
+                  >
+                    <X size={12} strokeWidth={2} aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
+        {error && <p role="alert" className="mb-2 text-meta text-danger">{error}</p>}
 
         <label htmlFor="composer-input" className="sr-only">
           Pesan
@@ -105,9 +136,17 @@ export function Composer() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              send();
+              if (!e.repeat) send();
+            }
+            const modified = e.shiftKey || e.altKey || e.ctrlKey || e.metaKey;
+            if (e.key === "ArrowUp" && !modified && !draft && !files.length && !busy) {
+              const lastUser = messages.findLast((m) => m.role === "user");
+              if (!lastUser) return;
+              e.preventDefault();
+              setEditingMessageId(lastUser.id);
             }
           }}
           placeholder={`Tanya apa saja ke ${model?.name ?? "model"}…`}
@@ -118,18 +157,19 @@ export function Composer() {
           <input
             ref={fileInput}
             type="file"
-            accept="image/*"
+            accept={ATTACHMENT_ACCEPT}
+            aria-label="Pilih gambar atau PDF"
             multiple
             hidden
             onChange={(e) => {
               const picked = Array.from(e.target.files ?? []);
-              setFiles((list) => [...list, ...picked]);
               e.target.value = "";
+              void attach(picked);
             }}
           />
           <IconButton
-            label={model?.vision ? "Lampirkan gambar" : "Model ini tidak menerima gambar"}
-            disabled={!model?.vision}
+            label={model?.vision ? "Lampirkan gambar atau PDF" : "Model ini tidak menerima gambar atau PDF"}
+            disabled={!model?.vision || reading}
             onClick={() => fileInput.current?.click()}
             className="-ml-2"
           >
@@ -138,9 +178,9 @@ export function Composer() {
           <button
             type="button"
             onClick={openSystemPrompt}
-            className={`inline-flex h-7 items-center gap-1.5 rounded-pill px-2.5 text-meta font-medium max-sm:h-11 ${
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-pill px-2.5 text-meta font-medium max-sm:min-h-11 ${
               systemPromptActive
-                ? "bg-accent/10 text-accent"
+                ? "bg-accent/10 text-link"
                 : "bg-fill-tertiary text-segment-off hover:text-text"
             }`}
           >

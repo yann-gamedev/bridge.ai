@@ -4,6 +4,7 @@ import { KeyRound, UserRound } from "lucide-react";
 import { KeysModal } from "@/components/keys/KeysModal";
 import { formatCompact } from "@/lib/format";
 import { useUI } from "@/stores/ui";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function SidebarFooter() {
   const keys = useUI((s) => s.keys);
@@ -22,8 +23,9 @@ export function SidebarFooter() {
           </span>
         </button>
       } />
+      <ThemeToggle />
       <div className="flex items-center gap-2.5 px-2.5 py-1">
-        <span className="grid size-7 shrink-0 place-items-center rounded-round bg-fill-tertiary text-secondary">
+        <span className="grid size-7 shrink-0 place-items-center rounded-round bg-fill-tertiary text-segment-off">
           <UserRound size={15} aria-hidden />
         </span>
         <div>

@@ -6,8 +6,8 @@ import { useUI } from "@/stores/ui";
 import { CreditFields } from "./CreditFields";
 
 const labels: Record<KeyStatus, { text: string; style: string }> = {
-  missing: { text: "Tidak ada", style: "bg-fill-tertiary text-secondary" },
-  configured: { text: "Tersimpan", style: "bg-fill-tertiary text-secondary" },
+  missing: { text: "Tidak ada", style: "bg-fill-tertiary text-segment-off" },
+  configured: { text: "Tersimpan", style: "bg-fill-tertiary text-segment-off" },
   valid: { text: "Valid", style: "bg-success-bg text-success-text" },
   rejected: { text: "Ditolak", style: "bg-fill-tertiary text-danger" },
 };
@@ -38,7 +38,7 @@ export function ProviderRow({ provider }: { provider: ProviderStatus }) {
         {provider.last4 && <code className="text-meta text-secondary">••••{provider.last4}</code>}
         <button
           type="button"
-          className="ml-auto min-h-9 rounded-item border border-separator px-3 text-item hover:bg-hover disabled:opacity-50"
+          className="ml-auto min-h-9 max-sm:min-h-11 rounded-item border border-separator px-3 text-item hover:bg-hover disabled:opacity-50"
           onClick={() => void test()}
           disabled={testing || provider.status === "missing"}
           aria-label={`Tes koneksi ${provider.name}`}

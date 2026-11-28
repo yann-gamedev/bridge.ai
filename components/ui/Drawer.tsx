@@ -20,6 +20,7 @@ export function Drawer({
   className?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const opener = useRef<Element | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -30,7 +31,14 @@ export function Drawer({
           // Fokus ke panel, bukan tombol pertama, supaya tooltip tidak terbuka sendiri.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            opener.current = document.activeElement;
             panel.current?.focus();
+          }}
+          // Drawer tanpa trigger: Radix tidak mengembalikan fokus ke pembukanya.
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const { activeElement, body } = document;
+            if ((!activeElement || activeElement === body) && opener.current instanceof HTMLElement) opener.current.focus();
           }}
           className={[
             "fixed inset-y-0 z-50 flex max-w-[calc(100vw-48px)] flex-col outline-none",

@@ -13,7 +13,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
 };
 
-/** Tombol ikon 34 px (44 px di < 640 px), atau 28 px untuk aksi sekunder. */
+/** Tombol ikon 34 px (44 px di < 640 px), `sm` = radius kecil untuk aksi sekunder. */
 export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButton(
   { label, tooltip = true, active, size = "md", className = "", children, ...rest },
   ref,
@@ -25,8 +25,9 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButt
       aria-label={label}
       className={[
         "inline-flex shrink-0 items-center justify-center transition-colors duration-150 ease-standard disabled:opacity-30",
-        size === "md" ? "size-[34px] rounded-search max-sm:size-11" : "size-7 rounded-btn",
-        active ? "bg-accent/10 text-accent" : "text-secondary hover:bg-hover hover:text-text",
+        "size-[34px] max-sm:size-11",
+        size === "md" ? "rounded-search" : "rounded-btn",
+        active ? "bg-accent/10 text-link" : "text-secondary hover:bg-hover hover:text-text",
         className,
       ].join(" ")}
       {...rest}

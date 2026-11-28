@@ -10,6 +10,7 @@ export type ChatErrorCode =
   | "bad_request"
   | "payload_too_large"
   | "invalid_request"
+  | "unsupported_attachment"
   | "rate_limited"
   | "bad_gateway"
   | "unavailable"
@@ -84,6 +85,13 @@ export function describeError(
         ...base,
         title: `Permintaan terlalu besar${s}`,
         message: "Percakapan atau lampiran melebihi batas provider. Mulai chat baru atau kecilkan lampiran.",
+        autoRetry: false,
+      };
+    case "unsupported_attachment":
+      return {
+        ...base,
+        title: "Lampiran tidak didukung",
+        message: "Pilih model yang menerima gambar/PDF, atau kirim ulang tanpa lampiran. Format yang didukung: gambar dan PDF.",
         autoRetry: false,
       };
     case "bad_request":
@@ -205,6 +213,7 @@ const CODES = new Set<ChatErrorCode>([
   "bad_request",
   "payload_too_large",
   "invalid_request",
+  "unsupported_attachment",
   "rate_limited",
   "bad_gateway",
   "unavailable",

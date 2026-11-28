@@ -1,4 +1,5 @@
 import { defaultModel, defaultProvider, findModel, type PublicProvider } from "@/config/models";
+import { bodySizeError, isSupportedFilePart, requestBytes } from "@/lib/attachments";
 import type { BridgeUIMessage } from "@/lib/chat";
 
 /** Batas parameter yang diterima `POST /api/chat`. */
@@ -7,6 +8,7 @@ export const LIMITS = {
   maxTokens: { min: 1, max: 32_768 },
   systemPrompt: 20_000,
   messages: 500,
+  messageText: 500_000,
 } as const;
 
 export type ParsedChatRequest = {
@@ -18,7 +20,9 @@ export type ParsedChatRequest = {
   systemPrompt: string | undefined;
 };
 
-export type ParseResult = { ok: true; value: ParsedChatRequest } | { ok: false; message: string };
+export type ParseResult =
+  | { ok: true; value: ParsedChatRequest }
+  | { ok: false; message: string; code?: "payload_too_large" | "unsupported_attachment" };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -47,12 +51,23 @@ export function parseChatRequest(body: unknown, catalog?: readonly PublicProvide
     if (!isRecord(m) || !["user", "assistant", "system"].includes(m.role as string) || !Array.isArray(m.parts)) {
       return { ok: false, message: "Setiap pesan wajib punya `role` dan `parts`." };
     }
+    for (const part of m.parts) {
+      if (!isRecord(part)) return { ok: false, message: "Setiap part pesan harus objek." };
+      if (part.type === "file" && !isSupportedFilePart(part)) {
+        return { ok: false, code: "unsupported_attachment", message: "Lampiran harus gambar atau PDF." };
+      }
+    }
   }
 
   const providerId = str(body.providerId) ?? str(body.provider) ?? defaultProvider.id;
   const modelId = str(body.modelId) ?? str(body.model) ?? defaultModel.id;
-  if (!findModel(providerId, modelId, catalog).model) {
+  const { model } = findModel(providerId, modelId, catalog);
+  if (!model) {
     return { ok: false, message: `Model ${providerId}/${modelId} tidak ada di config/models.ts.` };
+  }
+  // Hanya pesan terakhir: lampiran lama di riwayat diganti keterangan teks oleh route.
+  if (!model.vision && messages.at(-1).parts.some((part: unknown) => isRecord(part) && part.type === "file")) {
+    return { ok: false, code: "unsupported_attachment", message: "Model ini tidak menerima gambar atau PDF." };
   }
 
   let temperature: number | undefined;
@@ -84,6 +99,9 @@ export function parseChatRequest(body: unknown, catalog?: readonly PublicProvide
     }
     systemPrompt = body.systemPrompt.trim() || undefined;
   }
+
+  const sizeError = bodySizeError(requestBytes(messages as BridgeUIMessage[], systemPrompt));
+  if (sizeError) return { ok: false, code: "payload_too_large", message: sizeError };
 
   return {
     ok: true,

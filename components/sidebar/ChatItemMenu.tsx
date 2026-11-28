@@ -23,7 +23,7 @@ export function ChatItemMenu({ chat, onRename }: { chat: Chat; onRename: () => v
           <button
             type="button"
             aria-label={`Menu untuk ${chat.title}`}
-            className={`absolute right-1.5 inline-flex size-7 items-center justify-center rounded-btn text-secondary hover:bg-hover hover:text-text focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100 ${menuOpen ? "opacity-100" : "opacity-0"}`}
+            className={`absolute right-1.5 inline-flex size-[34px] items-center justify-center rounded-btn text-segment-off hover:bg-hover hover:text-text focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100 max-sm:right-0.5 max-sm:size-11 ${menuOpen ? "opacity-100" : "opacity-0"}`}
           >
             <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden />
           </button>

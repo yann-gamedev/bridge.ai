@@ -1,6 +1,7 @@
 import { consumeStream, convertToModelMessages, safeValidateUIMessages, streamText } from "ai";
 import { findModel } from "@/config/models";
 import type { BridgeMetadata, BridgeUIMessage } from "@/lib/chat";
+import { withoutFiles } from "@/lib/attachments";
 import { parseChatRequest } from "@/lib/chat-request";
 import { classifyError, describeError, errorPayload, type ChatErrorCode } from "@/lib/errors";
 import { and, eq } from "drizzle-orm";
@@ -52,7 +53,10 @@ export async function POST(req: Request) {
     maxTokens: "maxTokens" in body ? body.maxTokens : chat.maxTokens,
     systemPrompt: "systemPrompt" in body ? body.systemPrompt : chat.systemPrompt,
   }, catalog);
-  if (!parsed.ok) return jsonError(422, "invalid_request", parsed.message);
+  if (!parsed.ok) {
+    const code = parsed.code ?? "invalid_request";
+    return jsonError(code === "payload_too_large" ? 413 : 422, code, parsed.message);
+  }
   const { providerId, modelId, temperature, maxTokens, systemPrompt } = parsed.value;
   const { provider, model } = findModel(providerId, modelId, catalog);
 
@@ -78,7 +82,7 @@ export async function POST(req: Request) {
 
   let modelMessages;
   try {
-    modelMessages = await convertToModelMessages(messages);
+    modelMessages = await convertToModelMessages(model?.vision ? messages : withoutFiles(messages));
   } catch {
     return jsonError(422, "invalid_request", "Isi pesan tidak dapat dikirim ke model.");
   }

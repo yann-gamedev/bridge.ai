@@ -41,4 +41,10 @@ export function messageText(message: Pick<UIMessage, "parts">): string {
     .join("");
 }
 
+/** Ganti teks pesan; part lain (lampiran) dipertahankan. */
+export function withText(parts: BridgeUIMessage["parts"], text: string): BridgeUIMessage["parts"] {
+  const rest = parts.filter((part) => part.type !== "text");
+  return text ? [...rest, { type: "text", text }] : rest;
+}
+
 export type ProviderStatus = PublicProvider & ProviderKeyInfo & { envVarName: string };
