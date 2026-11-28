@@ -3,7 +3,7 @@
 import { Activity, KeyRound, Search, SquarePen } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
-import { monthUsage, profile, providers, quota } from "@/lib/dummy";
+import { monthUsage, profile, quota } from "@/lib/dummy";
 import { formatCompact } from "@/lib/format";
 import { billedTokens } from "@/lib/usage";
 import { useUI } from "@/stores/ui";
@@ -64,7 +64,7 @@ export function Sidebar({ searchId }: { searchId: string }) {
 }
 
 function SidebarFooter() {
-  const activeKeys = providers.filter((p) => p.keyStatus === "valid").length;
+  const activeKeys = useUI((s) => Object.values(s.keys).filter((k) => k.status === "configured").length);
   const totalTokens = monthUsage.inputTokens + monthUsage.outputTokens;
   const billed = billedTokens(monthUsage.inputTokens, monthUsage.outputTokens, monthUsage.multiplier);
 

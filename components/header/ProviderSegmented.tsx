@@ -10,10 +10,10 @@ import {
   DropdownSeparator,
   DropdownTrigger,
 } from "@/components/ui/Dropdown";
-import { providers, type Model } from "@/lib/dummy";
+import { providers, type ModelConfig } from "@/config/models";
 import { useUI } from "@/stores/ui";
 
-function ModelOption({ model }: { model: Model }) {
+function ModelOption({ model }: { model: ModelConfig }) {
   return (
     <>
       <span className="truncate">{model.name}</span>

@@ -4,31 +4,21 @@ import { Menu, PanelRight } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
-import { findModel, type AssistantMessage } from "@/lib/dummy";
 import { formatCompact } from "@/lib/format";
-import { billedTokens } from "@/lib/usage";
+import { useBridgeChat } from "@/components/thread/ChatProvider";
+import { sumUsage } from "@/lib/usage";
 import { useActiveChat, useUI } from "@/stores/ui";
 import { ModelMenu, ProviderSegmented } from "./ProviderSegmented";
 
 export function ChatHeader() {
   const chat = useActiveChat();
-  const messages = useUI((s) => s.messages[s.activeChatId]);
+  const { messages } = useBridgeChat();
   const wide = useMediaQuery(WIDE);
   const inspectorShown = useUI((s) => (wide ? s.inspectorOpen : s.inspectorDrawerOpen));
   const sidebarDrawerOpen = useUI((s) => s.sidebarDrawerOpen);
   const { toggleInspector, setSidebarDrawerOpen } = useUI.getState();
 
-  const usage = (messages ?? [])
-    .filter((m): m is AssistantMessage => m.role === "assistant")
-    .reduce(
-      (acc, m) => {
-        const mult = findModel(m.providerId, m.modelId).model?.multiplier ?? 1;
-        acc.tokens += m.inputTokens + m.outputTokens;
-        acc.billed += billedTokens(m.inputTokens, m.outputTokens, mult);
-        return acc;
-      },
-      { tokens: 0, billed: 0 },
-    );
+  const usage = sumUsage(messages);
 
   return (
     <header className="grid h-[var(--header-h)] shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-sm:gap-1 border-b border-separator-soft px-4 max-sm:px-2">
@@ -54,7 +44,7 @@ export function ChatHeader() {
       <div className="flex items-center justify-end gap-3">
         <p className="font-mono text-meta whitespace-nowrap text-secondary max-sm:hidden">
           <span className="sr-only">Pemakaian chat ini: </span>
-          {formatCompact(usage.tokens)} tok · {formatCompact(usage.billed)} kuota
+          {formatCompact(usage.input + usage.output)} tok · {formatCompact(usage.billed)} kuota
         </p>
         <IconButton
           label={inspectorShown ? "Tutup inspector" : "Buka inspector"}

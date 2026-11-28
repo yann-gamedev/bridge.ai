@@ -1,35 +1,7 @@
-// Data dummy untuk layout M1 (tanpa API, tanpa DB). Diganti config/models.ts (M2) dan SQLite (M3).
+// Data dummy untuk layout M1 (tanpa DB). Provider & model dari config/models.ts; chat & pesan diganti SQLite (M3).
 
-export type Model = {
-  id: string;
-  name: string;
-  multiplier: number;
-  /** null = belum dipublikasikan provider; progress konteks disembunyikan. */
-  contextWindow: number | null;
-};
-
-export type Provider = {
-  id: string;
-  name: string;
-  keyStatus: "missing" | "valid" | "rejected";
-  keyLast4: string | null;
-  models: Model[];
-};
-
-export type Message =
-  | { id: string; role: "user"; content: string }
-  | {
-      id: string;
-      role: "assistant";
-      content: string;
-      providerId: string;
-      modelId: string;
-      inputTokens: number;
-      outputTokens: number;
-      latencyMs: number;
-    };
-
-export type AssistantMessage = Extract<Message, { role: "assistant" }>;
+import { defaultModel, defaultProvider } from "@/config/models";
+import type { BridgeUIMessage } from "@/lib/chat";
 
 export type Chat = {
   id: string;
@@ -40,36 +12,31 @@ export type Chat = {
   pinned?: boolean;
 };
 
-export const providers: Provider[] = [
-  {
-    id: "tokenflow",
-    name: "TokenFlow",
-    keyStatus: "valid",
-    keyLast4: "9f2c",
-    models: [
-      {
-        id: "deepseek-v4.1-flash-1017-mod",
-        name: "deepseek-v4.1-flash-1017-mod",
-        multiplier: 3.5,
-        contextWindow: null,
-      },
-    ],
-  },
-];
-
-export function findModel(providerId: string, modelId: string) {
-  const provider = providers.find((p) => p.id === providerId);
-  return { provider, model: provider?.models.find((m) => m.id === modelId) };
-}
-
 /** "Sekarang" tetap supaya render server dan klien sama; data ini dummy. */
 export const DUMMY_NOW = new Date(2026, 10, 29, 10, 0);
 
 const at = (daysAgo: number, hour: number) =>
   new Date(2026, 10, 29 - daysAgo, hour, 0).toISOString();
 
-const P = "tokenflow";
-const M = "deepseek-v4.1-flash-1017-mod";
+const P = defaultProvider.id;
+const M = defaultModel.id;
+
+const user = (id: string, text: string): BridgeUIMessage => ({
+  id,
+  role: "user",
+  parts: [{ type: "text", text }],
+});
+
+const assistant = (
+  id: string,
+  text: string,
+  usage: { inputTokens: number; outputTokens: number; latencyMs: number },
+): BridgeUIMessage => ({
+  id,
+  role: "assistant",
+  parts: [{ type: "text", text }],
+  metadata: { providerId: P, modelId: M, ...usage },
+});
 
 export const chats: Chat[] = [
   { id: "c1", title: "Debounce di React tanpa library", providerId: P, modelId: M, updatedAt: at(0, 9) },
@@ -115,40 +82,21 @@ const debounceAnswer = [
   "Lihat juga [dokumentasi React tentang efek](https://react.dev/learn/synchronizing-with-effects).",
 ].join("\n");
 
-export const messagesByChat: Record<string, Message[]> = {
+export const messagesByChat: Record<string, BridgeUIMessage[]> = {
   c1: [
-    {
-      id: "m1",
-      role: "user",
-      content: "Gimana cara bikin debounce untuk input pencarian di React tanpa library tambahan?",
-    },
-    {
-      id: "m2",
-      role: "assistant",
-      content: debounceAnswer,
-      providerId: P,
-      modelId: M,
-      inputTokens: 38,
-      outputTokens: 374,
-      latencyMs: 1820,
-    },
-    { id: "m3", role: "user", content: "Kalau delay-nya mau bisa diubah dari props, aman?" },
-    {
-      id: "m4",
-      role: "assistant",
-      content:
-        "Aman. `delay` sudah ada di dependency array, jadi timer lama dibersihkan dan efek berjalan ulang setiap nilainya berubah. Pastikan saja nilainya angka yang stabil, bukan hasil hitungan baru di setiap render.",
-      providerId: P,
-      modelId: M,
-      inputTokens: 452,
-      outputTokens: 61,
-      latencyMs: 940,
-    },
+    user("m1", "Gimana cara bikin debounce untuk input pencarian di React tanpa library tambahan?"),
+    assistant("m2", debounceAnswer, { inputTokens: 38, outputTokens: 374, latencyMs: 1820 }),
+    user("m3", "Kalau delay-nya mau bisa diubah dari props, aman?"),
+    assistant(
+      "m4",
+      "Aman. `delay` sudah ada di dependency array, jadi timer lama dibersihkan dan efek berjalan ulang setiap nilainya berubah. Pastikan saja nilainya angka yang stabil, bukan hasil hitungan baru di setiap render.",
+      { inputTokens: 452, outputTokens: 61, latencyMs: 940 },
+    ),
   ],
 };
 
 /** Total pemakaian bulan ini (dummy). */
-export const monthUsage = { inputTokens: 412_300, outputTokens: 818_900, multiplier: 3.5 };
+export const monthUsage = { inputTokens: 412_300, outputTokens: 818_900, multiplier: defaultModel.multiplier };
 
 /** Kuota TokenFlow (dummy) untuk footer sidebar. */
 export const quota = { remainingTokens: 2_140_000, daysLeft: 5 };

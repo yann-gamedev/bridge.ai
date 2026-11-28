@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowUp, ImageIcon, Plus, ScrollText, X } from "lucide-react";
+import { ArrowUp, ImageIcon, Plus, ScrollText, Square, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { isWide } from "@/hooks/useMediaQuery";
-import { findModel, providers } from "@/lib/dummy";
+import { useBridgeChat } from "@/components/thread/ChatProvider";
+import { findModel } from "@/config/models";
 import { useUI } from "@/stores/ui";
 
 const MAX_ROWS = 10;
@@ -15,14 +16,14 @@ export function Composer() {
   const providerId = useUI((s) => s.providerId);
   const modelId = useUI((s) => s.modelId);
   const systemPromptActive = useUI((s) => s.systemPrompt.trim().length > 0);
-  const { addUserMessage, openInspector } = useUI.getState();
+  const { openInspector } = useUI.getState();
+  const { sendMessage, stop, busy } = useBridgeChat();
   const [files, setFiles] = useState<File[]>([]);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const model = findModel(providerId, modelId).model;
-  const provider = providers.find((p) => p.id === providerId);
-  const canSend = draft.trim().length > 0;
+  const { provider, model } = findModel(providerId, modelId);
+  const canSend = !busy && (draft.trim().length > 0 || files.length > 0);
 
   // Auto-grow 1–10 baris.
   useLayoutEffect(() => {
@@ -37,7 +38,15 @@ export function Composer() {
 
   function send() {
     if (!canSend) return;
-    addUserMessage(draft.trim());
+    const text = draft.trim();
+    if (files.length > 0 && model?.vision) {
+      const dt = new DataTransfer();
+      files.forEach((f) => dt.items.add(f));
+      void sendMessage({ text, files: dt.files });
+    } else {
+      void sendMessage({ text });
+    }
+    useUI.getState().touchChat();
     setDraft("");
     setFiles([]);
     textarea.current?.focus();
@@ -115,7 +124,12 @@ export function Composer() {
               e.target.value = "";
             }}
           />
-          <IconButton label="Lampirkan gambar" onClick={() => fileInput.current?.click()} className="-ml-2">
+          <IconButton
+            label={model?.vision ? "Lampirkan gambar" : "Model ini tidak menerima gambar"}
+            disabled={!model?.vision}
+            onClick={() => fileInput.current?.click()}
+            className="-ml-2"
+          >
             <Plus size={18} strokeWidth={1.8} aria-hidden />
           </IconButton>
           <button
@@ -132,15 +146,29 @@ export function Composer() {
             {systemPromptActive && <span className="sr-only"> (aktif)</span>}
           </button>
 
-          <span className="ml-auto text-caption text-secondary max-md:hidden">↵ kirim · ⇧↵ baris baru</span>
-          <button
-            type="submit"
-            aria-label="Kirim"
-            disabled={!canSend}
-            className="inline-flex size-[34px] items-center justify-center rounded-round bg-text text-bg transition-opacity duration-150 ease-standard disabled:opacity-30 max-md:ml-auto max-sm:size-11"
-          >
-            <ArrowUp size={18} strokeWidth={2} aria-hidden />
-          </button>
+          <span className="ml-auto text-caption text-secondary max-md:hidden">
+            {busy ? "Esc untuk berhenti" : "↵ kirim · ⇧↵ baris baru"}
+          </span>
+          {busy ? (
+            <button
+              type="button"
+              aria-label="Stop (Esc)"
+              title="Stop (Esc)"
+              onClick={() => stop()}
+              className="inline-flex size-[34px] items-center justify-center rounded-round bg-text text-bg transition-opacity duration-150 ease-standard max-md:ml-auto max-sm:size-11"
+            >
+              <Square size={13} strokeWidth={0} fill="currentColor" aria-hidden />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              aria-label="Kirim"
+              disabled={!canSend}
+              className="inline-flex size-[34px] items-center justify-center rounded-round bg-text text-bg transition-opacity duration-150 ease-standard disabled:opacity-30 max-md:ml-auto max-sm:size-11"
+            >
+              <ArrowUp size={18} strokeWidth={2} aria-hidden />
+            </button>
+          )}
         </div>
       </form>
       <p className="mt-2 text-center text-caption text-secondary">

@@ -1,7 +1,11 @@
 "use client";
 
+import { messageText } from "@/lib/chat";
 import { useUI } from "@/stores/ui";
 import { AssistantMessage } from "./AssistantMessage";
+import { useBridgeChat } from "./ChatProvider";
+import { ErrorCard } from "./ErrorCard";
+import { StreamingCaret } from "./StreamingCaret";
 import { UserMessage } from "./UserMessage";
 
 const examples = [
@@ -12,10 +16,22 @@ const examples = [
 ];
 
 export function MessageList() {
-  const messages = useUI((s) => s.messages[s.activeChatId]);
+  const { messages, status, error, busy, regenerate, clearError } = useBridgeChat();
   const setDraft = useUI((s) => s.setDraft);
+  const providerId = useUI((s) => s.providerId);
+  const modelId = useUI((s) => s.modelId);
 
-  if (!messages?.length) {
+  const last = messages.at(-1);
+  const streamingId = status === "streaming" && last?.role === "assistant" ? last.id : null;
+  // Menunggu token pertama: belum ada pesan asisten baru.
+  const waiting = busy && last?.role === "user";
+
+  function retry() {
+    clearError();
+    void regenerate();
+  }
+
+  if (!messages.length) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center">
         <h2 className="text-title">Mau bahas apa?</h2>
@@ -38,15 +54,42 @@ export function MessageList() {
 
   return (
     <section aria-label="Percakapan" className="mx-auto w-full max-w-[var(--thread-max-w)] px-6 pt-8 pb-6 max-sm:px-4">
-      <ol role="log" aria-live="polite" aria-relevant="additions" className="flex flex-col gap-7">
+      <ol role="log" aria-live="polite" aria-relevant="additions text" className="flex flex-col gap-7">
         {messages.map((m) =>
           m.role === "user" ? (
-            <UserMessage key={m.id} content={m.content} />
-          ) : (
-            <AssistantMessage key={m.id} message={m} />
-          ),
+            <UserMessage
+              key={m.id}
+              content={messageText(m)}
+              files={m.parts.flatMap((p) => (p.type === "file" ? [p.filename ?? "gambar"] : []))}
+            />
+          ) : m.role === "assistant" ? (
+            <AssistantMessage
+              key={m.id}
+              message={m}
+              fallbackProviderId={providerId}
+              fallbackModelId={modelId}
+              streaming={m.id === streamingId}
+              onRegenerate={busy ? undefined : () => void regenerate({ messageId: m.id })}
+            />
+          ) : null,
+        )}
+        {waiting && (
+          <li className="flex gap-3" aria-label="Menunggu balasan">
+            <span aria-hidden className="inline-flex size-7 shrink-0 rounded-round bg-fill-tertiary" />
+            <div className="pt-1 text-body">
+              <StreamingCaret />
+            </div>
+          </li>
         )}
       </ol>
+      <p role="status" className="sr-only">
+        {busy ? "Model sedang menulis balasan. Tekan Escape untuk berhenti." : ""}
+      </p>
+      {error && status === "error" && (
+        <div className="mt-6">
+          <ErrorCard error={error} providerId={providerId} onRetry={retry} disabled={busy} />
+        </div>
+      )}
     </section>
   );
 }

@@ -1,11 +1,38 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useCopy } from "@/hooks/useCopy";
+import { highlight, type HighlightedLine } from "@/lib/highlight";
 
-/** Blok kode: header bahasa + tombol Salin (DESIGN.md §4 Pesan). Syntax highlight menyusul (Shiki, M2). */
+/** Bitflag fontStyle Shiki. */
+const ITALIC = 1;
+const BOLD = 2;
+
+/**
+ * Blok kode: header bahasa + tombol Salin (DESIGN.md §4 Pesan), syntax highlight
+ * Shiki dengan tema terang kalem dari token `--shiki-*` (app/globals.css).
+ * Teks polos dirender dulu; token menyusul setelah grammar termuat.
+ */
 export function CodeBlock({ code, language }: { code: string; language?: string }) {
   const { copied, copy } = useCopy();
+  const [result, setResult] = useState<{ code: string; language?: string; lines: HighlightedLine[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    highlight(code, language)
+      .then((lines) => {
+        if (!cancelled && lines) setResult({ code, language, lines });
+      })
+      .catch(() => {
+        // Gagal highlight: tetap tampil teks polos.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [code, language]);
+
+  const lines = result && result.code === code && result.language === language ? result.lines : null;
 
   return (
     <figure className="my-3 overflow-hidden rounded-card border border-separator bg-sidebar">
@@ -26,7 +53,27 @@ export function CodeBlock({ code, language }: { code: string; language?: string 
         </button>
       </figcaption>
       <pre className="overflow-x-auto px-4 py-3 text-code text-text">
-        <code>{code}</code>
+        <code>
+          {lines
+            ? lines.map((line, i) => (
+                <span key={i}>
+                  {line.map((t, j) => (
+                    <span
+                      key={j}
+                      style={{
+                        color: t.color,
+                        fontStyle: t.fontStyle && t.fontStyle & ITALIC ? "italic" : undefined,
+                        fontWeight: t.fontStyle && t.fontStyle & BOLD ? 600 : undefined,
+                      }}
+                    >
+                      {t.content}
+                    </span>
+                  ))}
+                  {i < lines.length - 1 ? "\n" : null}
+                </span>
+              ))
+            : code}
+        </code>
       </pre>
     </figure>
   );
