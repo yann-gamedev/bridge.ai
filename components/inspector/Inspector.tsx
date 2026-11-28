@@ -1,0 +1,176 @@
+"use client";
+
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
+import { IconButton } from "@/components/ui/IconButton";
+import { Slider } from "@/components/ui/Slider";
+import { findModel, type AssistantMessage } from "@/lib/dummy";
+import { formatCompact } from "@/lib/format";
+import { billedTokens } from "@/lib/usage";
+import { useUI } from "@/stores/ui";
+
+function Section({ title, id, children }: { title: string; id: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2.5">
+      <h3 id={id} className="text-label text-text">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+const keyStatusLabel = { missing: "Tidak ada", valid: "Valid", rejected: "Ditolak" } as const;
+const keyDot = { missing: "bg-border-input", valid: "bg-success", rejected: "bg-danger" } as const;
+
+export function Inspector({ onClose }: { onClose: () => void }) {
+  const providerId = useUI((s) => s.providerId);
+  const modelId = useUI((s) => s.modelId);
+  const temperature = useUI((s) => s.temperature);
+  const maxTokens = useUI((s) => s.maxTokens);
+  const systemPrompt = useUI((s) => s.systemPrompt);
+  const messages = useUI((s) => s.messages[s.activeChatId]);
+  const { setTemperature, setMaxTokens, setSystemPrompt } = useUI.getState();
+  const { provider, model } = findModel(providerId, modelId);
+
+  const replies = (messages ?? []).filter((m): m is AssistantMessage => m.role === "assistant");
+  const input = replies.reduce((n, m) => n + m.inputTokens, 0);
+  const output = replies.reduce((n, m) => n + m.outputTokens, 0);
+  const billed = billedTokens(input, output, model?.multiplier ?? 1);
+  // Token konteks ≈ input balasan terakhir + output-nya.
+  const last = replies.at(-1);
+  const contextUsed = last ? last.inputTokens + last.outputTokens : 0;
+
+  return (
+    <aside
+      id="inspector"
+      aria-label="Inspector"
+      className="flex h-full w-[var(--inspector-w)] flex-col bg-inspector"
+    >
+      <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between border-b border-separator-soft pr-2 pl-5">
+        <h2 className="text-title">Detail chat</h2>
+        <IconButton label="Tutup inspector" onClick={onClose}>
+          <X size={17} strokeWidth={1.8} aria-hidden />
+        </IconButton>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto px-5 py-5">
+        <Section title="Provider & model" id="insp-model">
+          <dl className="divide-y divide-separator-soft rounded-card border border-separator bg-bg text-item">
+            <Row label="Provider">{provider?.name}</Row>
+            <Row label="Model">
+              <span className="truncate font-mono text-meta" title={model?.name}>
+                {model?.name}
+              </span>
+            </Row>
+            <Row label="API key">
+              {provider && (
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className={`size-2 rounded-round ${keyDot[provider.keyStatus]}`} />
+                  <span className="sr-only">{keyStatusLabel[provider.keyStatus]}, </span>
+                  <span className="font-mono text-meta">
+                    {provider.keyLast4 ? `••••${provider.keyLast4}` : keyStatusLabel[provider.keyStatus]}
+                  </span>
+                </span>
+              )}
+            </Row>
+          </dl>
+        </Section>
+
+        <Section title="Parameter" id="insp-params">
+          <Slider
+            label="Temperature"
+            value={temperature}
+            min={0}
+            max={2}
+            step={0.1}
+            onChange={setTemperature}
+            format={(v) => v.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+          />
+          <Slider
+            label="Max tokens"
+            value={maxTokens}
+            min={256}
+            max={8192}
+            step={256}
+            onChange={setMaxTokens}
+            format={(v) => v.toLocaleString("id-ID")}
+          />
+        </Section>
+
+        <Section title="System prompt" id="insp-system">
+          <label htmlFor="system-prompt" className="sr-only">
+            System prompt
+          </label>
+          <textarea
+            id="system-prompt"
+            rows={4}
+            value={systemPrompt}
+            onChange={(e) => setSystemPrompt(e.target.value)}
+            placeholder="Mis. Jawab singkat dalam bahasa Indonesia."
+            className="w-full resize-y rounded-card border border-border-input bg-bg px-3 py-2 text-item font-normal text-text outline-none placeholder:text-secondary focus:border-accent"
+          />
+        </Section>
+
+        <Section title="Pemakaian chat ini" id="insp-usage">
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label="Input" value={formatCompact(input)} />
+            <Stat label="Output" value={formatCompact(output)} />
+          </div>
+          <p className="text-caption text-secondary">
+            Kuota terpakai {formatCompact(billed)} tok (×{(model?.multiplier ?? 1).toLocaleString("id-ID")})
+          </p>
+          {model?.contextWindow ? (
+            <ContextBar used={contextUsed} total={model.contextWindow} />
+          ) : (
+            <p className="text-caption text-secondary">
+              Panjang konteks model ini belum dipublikasikan {provider?.name}, jadi progress konteks
+              disembunyikan.
+            </p>
+          )}
+        </Section>
+      </div>
+    </aside>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-[38px] items-center justify-between gap-3 px-3">
+      <dt className="shrink-0 text-secondary">{label}</dt>
+      <dd className="flex min-w-0 justify-end text-text">{children}</dd>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-card border border-separator bg-bg px-3 py-2.5">
+      <p className="text-caption text-secondary">{label}</p>
+      <p className="text-stat text-text">
+        {value} <span className="text-caption font-normal text-secondary">tok</span>
+      </p>
+    </div>
+  );
+}
+
+function ContextBar({ used, total }: { used: number; total: number }) {
+  const pct = Math.min(100, (used / total) * 100);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div
+        role="progressbar"
+        aria-label="Konteks terpakai"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={used}
+        className="h-1.5 overflow-hidden rounded-pill bg-fill-tertiary"
+      >
+        <div className="h-full rounded-pill bg-accent" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-caption text-secondary">
+        {formatCompact(used)} dari {formatCompact(total)} token konteks
+      </p>
+    </div>
+  );
+}

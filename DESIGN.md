@@ -35,6 +35,7 @@ Dokumen ini adalah acuan visual dan interaksi. Semua komponen harus mengikuti to
 | `--success-text` / `--success-bg` | `#1E7E34` / `#E3F5E8` | Badge "3 aktif" |
 | `--danger` | `#D70015` | Error, key invalid |
 | `--warning` | `#B25000` | Mendekati batas budget |
+| `--overlay` | `rgba(0,0,0,.2)` | Latar di belakang drawer |
 
 **Dark mode** (fase polish): `--bg #1C1C1E`, `--bg-sidebar #2C2C2E`, `--text #F5F5F7`, `--text-secondary #98989D`, `--separator #38383A`, `--accent #0A84FF`.
 
@@ -65,7 +66,7 @@ Inter dan JetBrains Mono dimuat sebagai fallback (Windows/Linux), lewat `next/fo
 - Radius: `7` (tombol kecil, segmen), `8–9` (item list, search), `12` (kartu, blok kode), `20` (bubble), `22` (composer), `6` (sudut ekor bubble user), `16` (modal), `99` (pill, badge), `50%` (avatar, tombol bulat).
 - Bayangan: hanya dua. Composer `0 4px 24px rgba(0,0,0,.06)`, segmen aktif `0 1px 3px rgba(0,0,0,.12)`.
 - Focus ring: `outline: 3px solid rgba(0,113,227,.45); outline-offset: 2px`.
-- Implementasi: `app/globals.css`. Utility Tailwind: warna `bg-/text-/border-` + `bg`, `sidebar`, `inspector`, `fill-tertiary`, `hover`, `selected`, `text`, `secondary`, `segment-off`, `on-accent`, `separator`, `separator-soft`, `border-input`, `accent`, `link`, `success`, `success-text`, `success-bg`, `danger`, `warning`; radius `rounded-btn/item/search/card/modal/bubble/bubble-tail/composer/pill/round`; bayangan `shadow-composer/segment`; teks `text-title/body/body-user/item/label/meta/caption/stat/code`. Palet, radius, bayangan, dan ukuran teks bawaan Tailwind dimatikan.
+- Implementasi: `app/globals.css`. Utility Tailwind: warna `bg-/text-/border-` + `bg`, `sidebar`, `inspector`, `fill-tertiary`, `hover`, `selected`, `text`, `secondary`, `segment-off`, `on-accent`, `separator`, `separator-soft`, `border-input`, `accent`, `link`, `success`, `success-text`, `success-bg`, `danger`, `warning`, `overlay`; radius `rounded-btn/item/search/card/modal/bubble/bubble-tail/composer/pill/round`; bayangan `shadow-composer/segment`; teks `text-title/body/body-user/item/label/meta/caption/stat/code`. Palet, radius, bayangan, dan ukuran teks bawaan Tailwind dimatikan.
 
 ### Ikon
 

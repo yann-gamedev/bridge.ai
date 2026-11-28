@@ -32,6 +32,7 @@
   --success-bg: #e3f5e8;
   --danger: #d70015;
   --warning: #b25000;
+  --overlay: rgba(0, 0, 0, 0.2);
 
   --letter-spacing: -0.01em;
 
@@ -105,6 +106,7 @@
   --color-success-bg: var(--success-bg);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
+  --color-overlay: var(--overlay);
 
   --ease-*: initial;
   --ease-standard: var(--ease);
@@ -156,6 +158,56 @@
   --text-stat--font-weight: 600;
   --text-code: 13px;
   --text-code--line-height: 1.55;
+
+  /* Gerak (§6): drawer slide + fade, pesan baru fade-in */
+  --animate-fade-in: fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-out: fade-out 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-in-left: drawer-in-left 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-out-left: drawer-out-left 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-in-right: drawer-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-out-right: drawer-out-right 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-message-in: fade-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-caret: caret 1s steps(1) infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes drawer-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+  @keyframes drawer-out-left {
+    to {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+  @keyframes drawer-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+  @keyframes drawer-out-right {
+    to {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {

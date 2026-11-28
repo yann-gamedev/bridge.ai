@@ -1,0 +1,52 @@
+"use client";
+
+import * as RS from "@radix-ui/react-slider";
+
+export function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  format = String,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+  format?: (v: number) => string;
+}) {
+  const id = `slider-${label.toLowerCase().replace(/\s+/g, "-")}`;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <span id={id} className="text-item text-text">
+          {label}
+        </span>
+        <output aria-hidden className="font-mono text-meta text-secondary">
+          {format(value)}
+        </output>
+      </div>
+      <RS.Root
+        className="relative flex h-5 touch-none items-center select-none"
+        value={[value]}
+        min={min}
+        max={max}
+        step={step}
+        onValueChange={([v]) => onChange(v)}
+      >
+        <RS.Track className="relative h-1 grow rounded-pill bg-fill-tertiary">
+          <RS.Range className="absolute h-full rounded-pill bg-accent" />
+        </RS.Track>
+        <RS.Thumb
+          aria-labelledby={id}
+          aria-valuetext={format(value)}
+          className="block size-4 rounded-round border border-separator bg-bg shadow-segment"
+        />
+      </RS.Root>
+    </div>
+  );
+}
