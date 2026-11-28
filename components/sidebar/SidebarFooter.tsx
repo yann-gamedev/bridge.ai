@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
+import { KeyRound, UserRound } from "lucide-react";
 import { KeysModal } from "@/components/keys/KeysModal";
 import { formatCompact } from "@/lib/format";
 import { useUI } from "@/stores/ui";
@@ -8,6 +8,7 @@ import { useUI } from "@/stores/ui";
 export function SidebarFooter() {
   const keys = useUI((s) => s.keys);
   const credits = useUI((s) => s.credits);
+  const usage = useUI((s) => s.monthlyUsage);
   const activeKeys = Object.values(keys).filter((key) => key.status === "configured" || key.status === "valid").length;
 
   return (
@@ -21,6 +22,17 @@ export function SidebarFooter() {
           </span>
         </button>
       } />
+      <div className="flex items-center gap-2.5 px-2.5 py-1">
+        <span className="grid size-7 shrink-0 place-items-center rounded-round bg-fill-tertiary text-secondary">
+          <UserRound size={15} aria-hidden />
+        </span>
+        <div>
+          <p className="text-item text-text">Pengguna lokal</p>
+          <p className="text-caption text-secondary">
+            Bulan ini: {formatCompact(usage.billedTokens)} kuota · {formatCompact(usage.inputTokens + usage.outputTokens)} tok
+          </p>
+        </div>
+      </div>
       {Object.values(credits).filter((credit) => credit.expiryWarning).map((credit) => (
         <p key={credit.provider} className="px-2.5 py-1 text-meta text-warning">
           Kuota {keys[credit.provider]?.name ?? credit.provider} {credit.daysLeft > 0

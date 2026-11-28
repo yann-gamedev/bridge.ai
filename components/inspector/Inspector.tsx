@@ -33,9 +33,8 @@ export function Inspector({ onClose }: { onClose: () => void }) {
   const temperature = useUI((s) => s.temperature);
   const maxTokens = useUI((s) => s.maxTokens);
   const systemPrompt = useUI((s) => s.systemPrompt);
-  const savedSystemPrompt = useUI((s) => s.chats.find((chat) => chat.id === s.activeChatId)?.systemPrompt);
   const { messages } = useBridgeChat();
-  const { setTemperature, setMaxTokens, setSystemPrompt, saveSettings } = useUIStore().getState();
+  const { setTemperature, setMaxTokens, setSystemPrompt, saveSettings, flushSettings } = useUIStore().getState();
   const catalog = useUI((s) => s.catalog);
   const { provider, model } = findModel(providerId, modelId, catalog);
   const key = useUI((s) => s.keys[providerId]);
@@ -106,18 +105,14 @@ export function Inspector({ onClose }: { onClose: () => void }) {
         </Section>
 
         <Section title="System prompt" id="insp-system">
-          <label htmlFor="system-prompt" className="sr-only">
-            System prompt
-          </label>
           <textarea
             id="system-prompt"
+            aria-labelledby="insp-system"
             rows={4}
             value={systemPrompt}
             maxLength={LIMITS.systemPrompt}
             onChange={(e) => setSystemPrompt(e.target.value)}
-            onBlur={(e) => {
-              if (e.target.value !== savedSystemPrompt) saveSettings({ systemPrompt: e.target.value });
-            }}
+            onBlur={() => void flushSettings()}
             placeholder="Mis. Jawab singkat dalam bahasa Indonesia."
             className="w-full resize-y rounded-card border border-border-input bg-bg px-3 py-2 text-item font-normal text-text outline-none placeholder:text-secondary focus:border-accent"
           />
@@ -129,15 +124,10 @@ export function Inspector({ onClose }: { onClose: () => void }) {
             <Stat label="Output" value={formatCompact(output)} />
           </div>
           <p className="text-caption text-secondary">
-            Kuota terpakai {formatCompact(billed)} tok (model ini ×{(model?.multiplier ?? 1).toLocaleString("id-ID")})
+            Kuota terpakai {formatCompact(billed)} tok
           </p>
-          {model?.contextWindow ? (
+          {model?.contextWindow != null && (
             <ContextBar used={contextUsed} total={model.contextWindow} />
-          ) : (
-            <p className="text-caption text-secondary">
-              Panjang konteks model ini belum dipublikasikan {provider?.name}, jadi progress konteks
-              disembunyikan.
-            </p>
           )}
         </Section>
       </div>
@@ -174,7 +164,7 @@ function ContextBar({ used, total }: { used: number; total: number }) {
         aria-label="Konteks terpakai"
         aria-valuemin={0}
         aria-valuemax={total}
-        aria-valuenow={used}
+        aria-valuenow={Math.min(used, total)}
         className="h-1.5 overflow-hidden rounded-pill bg-fill-tertiary"
       >
         <div className="h-full rounded-pill bg-accent" style={{ width: `${pct}%` }} />

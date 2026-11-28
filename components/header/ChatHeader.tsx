@@ -4,25 +4,20 @@ import { Menu, PanelRight } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { useMediaQuery, WIDE } from "@/hooks/useMediaQuery";
-import { formatCompact } from "@/lib/format";
-import { useBridgeChat } from "@/components/thread/ChatProvider";
-import { sumUsage } from "@/lib/usage";
 import { useActiveChat, useUI, useUIStore } from "@/stores/ui";
+import { ChatUsage } from "./ChatUsage";
 import { ModelMenu } from "./ModelMenu";
 import { ProviderSegmented } from "./ProviderSegmented";
 
 export function ChatHeader() {
   const chat = useActiveChat();
-  const { messages } = useBridgeChat();
   const wide = useMediaQuery(WIDE);
   const inspectorShown = useUI((s) => (wide ? s.inspectorOpen : s.inspectorDrawerOpen));
   const sidebarDrawerOpen = useUI((s) => s.sidebarDrawerOpen);
   const { toggleInspector, setSidebarDrawerOpen } = useUIStore().getState();
 
-  const usage = sumUsage(messages);
-
   return (
-    <header className="grid h-[var(--header-h)] shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-sm:gap-1 border-b border-separator-soft px-4 max-sm:px-2">
+    <header className="grid h-[var(--header-h)] shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(10rem,1fr)] max-sm:gap-1 border-b border-separator-soft px-4 max-sm:px-2">
       <div className="flex min-w-0 items-center gap-1">
         <IconButton
           label="Buka sidebar"
@@ -35,7 +30,7 @@ export function ChatHeader() {
         {chat && <ChatTitle key={chat.id} id={chat.id} title={chat.title} />}
       </div>
 
-      <div className="max-sm:hidden">
+      <div className="min-w-0 max-sm:hidden">
         <ProviderSegmented />
       </div>
       <div className="sm:hidden">
@@ -43,10 +38,7 @@ export function ChatHeader() {
       </div>
 
       <div className="flex items-center justify-end gap-3">
-        <p className="font-mono text-meta whitespace-nowrap text-secondary max-sm:hidden">
-          <span className="sr-only">Pemakaian chat ini: </span>
-          {formatCompact(usage.input + usage.output)} tok · {formatCompact(usage.billed)} kuota
-        </p>
+        <ChatUsage />
         <IconButton
           label={inspectorShown ? "Tutup inspector" : "Buka inspector"}
           active={inspectorShown}

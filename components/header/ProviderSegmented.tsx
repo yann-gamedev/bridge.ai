@@ -9,6 +9,7 @@ import {
   DropdownRadioItem,
   DropdownTrigger,
 } from "@/components/ui/Dropdown";
+import { ProviderQuota } from "./ProviderQuota";
 import { ModelOption } from "./ModelMenu";
 import { useUI } from "@/stores/ui";
 
@@ -23,7 +24,7 @@ export function ProviderSegmented() {
     <div
       role="radiogroup"
       aria-label="Provider"
-      className="inline-flex items-center gap-0.5 rounded-search bg-fill-tertiary p-0.5"
+      className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-search bg-fill-tertiary p-0.5"
       onKeyDown={(e) => {
         // Panah kiri/kanan berpindah provider (pola radiogroup).
         if (e.target !== document.activeElement || (e.target as HTMLElement).role !== "radio" ||
@@ -40,7 +41,7 @@ export function ProviderSegmented() {
         return (
           <div
             key={p.id}
-            className={`flex items-center rounded-btn ${active ? "bg-bg shadow-segment" : ""}`}
+            className={`flex shrink-0 items-center rounded-btn ${active ? "bg-bg shadow-segment" : ""}`}
           >
             <button
               type="button"
@@ -50,7 +51,7 @@ export function ProviderSegmented() {
               onClick={() => { if (!active) selectModel(p.id, p.models[0].id); }}
               className={`h-[30px] rounded-btn pr-1.5 pl-3 text-item ${active ? "text-text" : "pr-3 text-segment-off hover:text-text"}`}
             >
-              {p.name}
+              {p.name}<ProviderQuota providerId={p.id} />
             </button>
             {active && (
               <Dropdown>
@@ -64,7 +65,7 @@ export function ProviderSegmented() {
                   </button>
                 </DropdownTrigger>
                 <DropdownContent align="center" label={`Model ${p.name}`}>
-                  <DropdownLabel>Model {p.name}</DropdownLabel>
+                  <DropdownLabel>Model {p.name}<ProviderQuota providerId={p.id} /></DropdownLabel>
                   <DropdownRadioGroup value={modelId} onValueChange={(m) => selectModel(p.id, m)}>
                     {p.models.map((m) => (
                       <DropdownRadioItem key={m.id} value={m.id}>

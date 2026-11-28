@@ -3,6 +3,7 @@ import { createStore, useStore } from "zustand";
 import { defaultModel, defaultProvider, type PublicProvider } from "@/config/models";
 import type { ProviderStatus } from "@/lib/chat";
 import type { CreditSummary } from "@/lib/credits";
+import type { MonthlyUsage } from "@/lib/usage";
 import type { Chat, ChatPatch } from "@/lib/server/chats";
 
 export type UIInitial = {
@@ -11,20 +12,23 @@ export type UIInitial = {
   providers: ProviderStatus[];
   credits: CreditSummary[];
   now: number;
+  monthlyUsage: MonthlyUsage;
 };
 
 async function chatApi<T>(path = "", method = "GET", fields?: ChatPatch): Promise<T> {
+  const body = fields ? JSON.stringify(fields) : undefined;
   const response = await fetch(`/api/chats${path}`, {
     method,
     headers: fields ? { "Content-Type": "application/json" } : undefined,
-    body: fields ? JSON.stringify(fields) : undefined,
+    body,
     cache: "no-store",
+    keepalive: method === "PATCH" && body !== undefined && new Blob([body]).size < 64 * 1024,
   });
   if (!response.ok) throw new Error("Perubahan chat gagal disimpan.");
   return response.status === 204 ? undefined as T : response.json();
 }
 
-export function createUI({ active, chats, providers, credits, now }: UIInitial) {
+export function createUI({ active, chats, providers, credits, now, monthlyUsage }: UIInitial) {
   const catalog = providers;
   const fallback = catalog.find((p) => p.id === defaultProvider.id)?.models[0] ?? defaultModel;
   return createStore<UIState>((set, get) => {
@@ -38,6 +42,18 @@ export function createUI({ active, chats, providers, credits, now }: UIInitial) 
 
     let pending = Promise.resolve();
     let creditRevision = 0;
+    let usageRevision = 0;
+    let promptTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function flushSettings() {
+      if (promptTimer !== undefined) {
+        clearTimeout(promptTimer);
+        promptTimer = undefined;
+        const { activeChatId, systemPrompt } = get();
+        if (activeChatId) return patch(activeChatId, { systemPrompt });
+      }
+      return pending;
+    }
     function patch(id: string, fields: ChatPatch) {
       pending = pending.then(async () => {
         updateList(await chatApi<Chat>(`/${id}`, "PATCH", fields));
@@ -61,6 +77,7 @@ export function createUI({ active, chats, providers, credits, now }: UIInitial) 
       chats,
       catalog,
       now,
+      monthlyUsage,
       keys: Object.fromEntries(providers.map((key) => [key.id, key])),
       credits: Object.fromEntries(credits.map((credit) => [credit.provider, credit])),
       refreshProviders: async () => {
@@ -88,6 +105,13 @@ export function createUI({ active, chats, providers, credits, now }: UIInitial) 
           set({ credits: Object.fromEntries(credits.map((credit) => [credit.provider, credit])) });
         }
       },
+      refreshUsage: async () => {
+        const revision = ++usageRevision;
+        const response = await fetch("/api/usage", { cache: "no-store" });
+        if (!response.ok) throw new Error("Pemakaian bulanan gagal dimuat.");
+        const monthlyUsage: MonthlyUsage = await response.json();
+        if (revision === usageRevision) set({ monthlyUsage });
+      },
       updateCredit: (credit) => {
         creditRevision++;
         set((s) => ({ credits: { ...s.credits, [credit.provider]: credit } }));
@@ -109,7 +133,12 @@ export function createUI({ active, chats, providers, credits, now }: UIInitial) 
       },
       setTemperature: (temperature: number) => set({ temperature }),
       setMaxTokens: (maxTokens: number) => set({ maxTokens }),
-      setSystemPrompt: (systemPrompt: string) => set({ systemPrompt }),
+      setSystemPrompt: (systemPrompt: string) => {
+        set({ systemPrompt });
+        clearTimeout(promptTimer);
+        if (get().activeChatId) promptTimer = setTimeout(flushSettings, 350);
+      },
+      flushSettings,
       setDraft: (draft: string) => set({ draft }),
       saveSettings: (fields: ChatSettings) => {
         const id = get().activeChatId;
@@ -119,9 +148,11 @@ export function createUI({ active, chats, providers, credits, now }: UIInitial) 
       togglePin: (id: string, pinned: boolean) => patch(id, { pinned }),
       deleteChat: async (id: string) => {
         try {
-          await pending;
+          await flushSettings();
           await chatApi(`/${id}`, "DELETE");
           set((s: UIState) => ({ chats: s.chats.filter((c) => c.id !== id), chatError: "" }));
+          void get().refreshUsage().catch(() => {});
+          void get().refreshCredits().catch(() => {});
           return true;
         } catch {
           reportError();
@@ -130,7 +161,10 @@ export function createUI({ active, chats, providers, credits, now }: UIInitial) 
       },
       createChat: async (activate = false) => {
         const { providerId, modelId, temperature, maxTokens, systemPrompt } = get();
-        const chat = await chatApi<Chat>("", "POST", { providerId, modelId, temperature, maxTokens, systemPrompt });
+        const { activeChatId } = get();
+        await flushSettings();
+        const settings = activeChatId ? {} : { temperature, maxTokens, systemPrompt };
+        const chat = await chatApi<Chat>("", "POST", { providerId, modelId, ...settings });
         updateList(chat);
         if (activate) set({ activeChatId: chat.id });
         return chat.id;
@@ -168,11 +202,13 @@ type UIState = {
   chats: Chat[];
   catalog: PublicProvider[];
   now: number;
+  monthlyUsage: MonthlyUsage;
   keys: Record<string, ProviderStatus>;
   credits: Record<string, CreditSummary>;
   refreshProviders: () => Promise<void>;
   testProvider: (providerId: string) => Promise<string>;
   refreshCredits: () => Promise<void>;
+  refreshUsage: () => Promise<void>;
   updateCredit: (credit: CreditSummary) => void;
   toggleInspector: (wide: boolean) => void;
   openInspector: (wide: boolean) => void;
@@ -182,6 +218,7 @@ type UIState = {
   setTemperature: (temperature: number) => void;
   setMaxTokens: (maxTokens: number) => void;
   setSystemPrompt: (systemPrompt: string) => void;
+  flushSettings: () => Promise<void>;
   setDraft: (draft: string) => void;
   saveSettings: (fields: ChatSettings) => void;
   renameChat: (id: string, title: string) => void;

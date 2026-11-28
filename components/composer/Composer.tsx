@@ -18,7 +18,7 @@ export function Composer() {
   const systemPromptActive = useUI((s) => s.systemPrompt.trim().length > 0);
   const { openInspector } = useUIStore().getState();
   const catalog = useUI((s) => s.catalog);
-  const { sendMessage, stop, busy } = useBridgeChat();
+  const { sendMessage, stop, busy, confirmQuota } = useBridgeChat();
   const [files, setFiles] = useState<File[]>([]);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -40,16 +40,19 @@ export function Composer() {
   function send() {
     if (!canSend) return;
     const text = draft.trim();
-    if (files.length > 0 && model?.vision) {
-      const dt = new DataTransfer();
-      files.forEach((f) => dt.items.add(f));
-      void sendMessage({ text, files: dt.files });
-    } else {
-      void sendMessage({ text });
-    }
-    setDraft("");
-    setFiles([]);
-    textarea.current?.focus();
+    confirmQuota(providerId, () => {
+      const options = { body: { providerId, modelId } };
+      if (files.length > 0 && model?.vision) {
+        const dt = new DataTransfer();
+        files.forEach((f) => dt.items.add(f));
+        void sendMessage({ text, files: dt.files }, options);
+      } else {
+        void sendMessage({ text }, options);
+      }
+      setDraft("");
+      setFiles([]);
+      textarea.current?.focus();
+    });
   }
 
   function openSystemPrompt() {

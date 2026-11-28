@@ -12,6 +12,7 @@ import {
   DropdownTrigger,
 } from "@/components/ui/Dropdown";
 import type { ModelConfig } from "@/config/models";
+import { ProviderQuota } from "./ProviderQuota";
 import { useUI } from "@/stores/ui";
 
 export function ModelOption({ model }: { model: ModelConfig }) {
@@ -47,6 +48,7 @@ export function ModelMenu({ trigger, onSelect }: {
             className="inline-flex h-11 max-w-full items-center gap-1 rounded-search bg-fill-tertiary px-3 text-item text-text"
           >
             <span className="truncate">{provider?.name ?? providerId}</span>
+            <ProviderQuota providerId={providerId} />
             <ChevronDown size={14} strokeWidth={2} aria-hidden className="shrink-0 text-secondary" />
           </button>
         )}
@@ -62,7 +64,7 @@ export function ModelMenu({ trigger, onSelect }: {
           {providers.map((p, i) => (
             <div key={p.id}>
               {i > 0 && <DropdownSeparator />}
-              <DropdownLabel>{p.name}</DropdownLabel>
+              <DropdownLabel>{p.name}<ProviderQuota providerId={p.id} /></DropdownLabel>
               {p.models.map((m) => (
                 <DropdownRadioItem key={m.id} value={optionValue(p.id, m.id)}
                   onSelect={onSelect && (() => onSelect(p.id, m.id))}>
