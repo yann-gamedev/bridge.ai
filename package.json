@@ -6,11 +6,15 @@
     "dev": "next dev -H 127.0.0.1 -p 3000",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3000",
-    "start:local": "next build && next start -H 127.0.0.1 -p 3000",
+    "start:local": "node scripts/migrate.mjs && next build && next start -H 127.0.0.1 -p 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate"
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
+    "backup": "node scripts/backup.mjs",
+    "scan:keys": "node scripts/scan-bundle.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.96",

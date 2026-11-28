@@ -11,7 +11,7 @@ const globalDb = globalThis as typeof globalThis & { bridgeDb?: BetterSQLite3Dat
 export function getDb() {
   if (globalDb.bridgeDb) return globalDb.bridgeDb;
 
-  const directory = join(process.cwd(), "data");
+  const directory = process.env.BRIDGE_DATA_DIR?.trim() || join(process.cwd(), "data");
   mkdirSync(directory, { recursive: true });
   const sqlite = new Database(join(directory, "bridge.db"));
   try {
